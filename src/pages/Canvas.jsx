@@ -548,7 +548,11 @@ function CanvasReady({
   const closeMobileNodeComposer = useCallback(() => setMobileNodeComposer(null), []);
 
   const openMobileNodeComposer = useCallback((nodeId, field = 'content') => {
-    setMobileNodeComposer({ nodeId, field });
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && !activeEl.closest('.nm-mobile-node-composer')) {
+      activeEl.blur();
+    }
+    setMobileNodeComposer({ nodeId, field, seq: Date.now() });
     setSelectedNodeIds([nodeId]);
   }, []);
 
@@ -1386,6 +1390,7 @@ function CanvasReady({
           open={Boolean(mobileComposerNode)}
           node={mobileComposerNode}
           initialField={mobileNodeComposer?.field ?? 'content'}
+          focusSeq={mobileNodeComposer?.seq ?? 0}
           onUpdate={(patch) => {
             if (mobileComposerNode) updateNode(mobileComposerNode.id, patch);
           }}

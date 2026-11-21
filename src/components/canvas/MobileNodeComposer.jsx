@@ -1,20 +1,57 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
+import { isMobileKeyboardOpen } from '@/lib/lockMobileViewport';
 import { LiquidGlassIos26Button } from '@/lib/liquid-glass/LiquidGlassIos26Button';
 import './mobileNodeComposer.css';
+
+const IOS_KEYBOARD_EASE = [0.32, 0.72, 0, 1];
+const IOS_KEYBOARD_DURATION = 0.25;
+const OPEN_GRACE_MS = 700;
+const KEYBOARD_SETTLE_MS = 280;
+
+function focusInput(el) {
+  if (!el || typeof el.focus !== 'function') return;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    el.focus();
+  }
+}
+
+function scheduleComposerFocus(el) {
+  if (!el) return () => {};
+  focusInput(el);
+  const raf = requestAnimationFrame(() => focusInput(el));
+  const timers = [0, 48, 120, 260].map((ms) => window.setTimeout(() => focusInput(el), ms));
+  return () => {
+    cancelAnimationFrame(raf);
+    timers.forEach((id) => window.clearTimeout(id));
+  };
+}
 
 export default function MobileNodeComposer({
   open,
   node,
   initialField = 'content',
+  focusSeq = 0,
   onUpdate,
   onOpenEdit,
   onClose,
 }) {
   const titleRef = useRef(null);
   const bodyRef = useRef(null);
+  const sheetRef = useRef(null);
+  const lastNodeRef = useRef(null);
+  const openedAtRef = useRef(0);
+  const keyboardSeenRef = useRef(false);
+  const focusFieldRef = useRef(initialField);
+  const dismissGuardRef = useRef(false);
+
+  if (node) lastNodeRef.current = node;
+  const displayNode = node ?? lastNodeRef.current;
 
   useEffect(() => {
     document.documentElement.classList.toggle('nm-node-composer-open', open);
@@ -22,82 +59,157 @@ export default function MobileNodeComposer({
   }, [open]);
 
   useEffect(() => {
-    if (!open || !node) return undefined;
-    const id = window.setTimeout(() => {
-      const focusTitle = initialField === 'title' || !isNoteNode(node);
-      const el = focusTitle ? titleRef.current : bodyRef.current;
-      el?.focus();
-    }, 80);
-    return () => window.clearTimeout(id);
-  }, [open, initialField, node]);
+    if (!open) return undefined;
+    openedAtRef.current = Date.now();
+    keyboardSeenRef.current = false;
+    focusFieldRef.current = initialField;
+    dismissGuardRef.current = true;
+    const guardTimer = window.setTimeout(() => {
+      dismissGuardRef.current = false;
+    }, OPEN_GRACE_MS);
+    return () => window.clearTimeout(guardTimer);
+  }, [open, initialField, node?.id, focusSeq]);
+
+  useEffect(() => {
+    if (!open || !displayNode) return undefined;
+    focusFieldRef.current = initialField;
+    const focusTitle = initialField === 'title' || !isNoteNode(displayNode);
+    const el = focusTitle ? titleRef.current : bodyRef.current;
+    return scheduleComposerFocus(el);
+  }, [open, displayNode?.id, initialField, focusSeq]);
+
+  const tryDismissAfterKeyboard = useCallback(() => {
+    if (!open || dismissGuardRef.current) return;
+    if (Date.now() - openedAtRef.current < OPEN_GRACE_MS) return;
+    const inComposer = document.activeElement?.closest?.('.nm-mobile-node-composer');
+    if (inComposer) return;
+
+    const keyboardOpen = isMobileKeyboardOpen();
+    if (keyboardOpen) keyboardSeenRef.current = true;
+    if (!keyboardSeenRef.current) return;
+    if (keyboardOpen) return;
+
+    onClose?.();
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
-    const vv = window.visualViewport;
+    let settleTimer = null;
     const onVv = () => {
-      const layoutH = parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue('--app-frame-height'),
-      );
-      const frameBase = layoutH || window.innerHeight;
-      const keyboardLikely =
-        vv && (vv.height < frameBase * 0.82 || frameBase - vv.height > 120);
-      if (!keyboardLikely) {
-        window.setTimeout(() => {
-          if (!document.activeElement?.closest?.('.nm-mobile-node-composer')) onClose?.();
-        }, 120);
+      if (isMobileKeyboardOpen()) keyboardSeenRef.current = true;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(tryDismissAfterKeyboard, KEYBOARD_SETTLE_MS);
+    };
+    window.visualViewport?.addEventListener('resize', onVv);
+    return () => {
+      window.visualViewport?.removeEventListener('resize', onVv);
+      window.clearTimeout(settleTimer);
+    };
+  }, [open, tryDismissAfterKeyboard]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onFocusIn = (event) => {
+      if (event.target?.closest?.('.nm-mobile-node-composer')) {
+        keyboardSeenRef.current = true;
       }
     };
-    vv?.addEventListener('resize', onVv);
-    return () => vv?.removeEventListener('resize', onVv);
+    document.addEventListener('focusin', onFocusIn, true);
+    return () => document.removeEventListener('focusin', onFocusIn, true);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (dismissGuardRef.current) return;
+      if (event.target?.closest?.('.nm-mobile-node-composer')) return;
+      if (event.target?.closest?.('[data-note-node]')) return;
+      if (event.target?.closest?.('[data-mobile-chrome]')) return;
+      const active = document.activeElement;
+      if (active?.closest?.('.nm-mobile-node-composer')) {
+        active.blur();
+      }
+      onClose?.();
+    };
+    const attachTimer = window.setTimeout(() => {
+      document.addEventListener('pointerdown', onPointerDown, true);
+    }, OPEN_GRACE_MS);
+    return () => {
+      window.clearTimeout(attachTimer);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
   }, [open, onClose]);
 
-  if (!open || !node) return null;
+  const titleValue = displayNode?.title ?? '';
 
-  const titleValue = node.title ?? '';
+  const sheet = displayNode ? (
+    <motion.div
+      ref={sheetRef}
+      className="nm-mobile-node-composer__sheet nm-mobile__chrome glass-blur glass-surface-strong glass-border"
+      initial={{ opacity: 0, y: 18, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 14, scale: 0.99 }}
+      transition={{ duration: IOS_KEYBOARD_DURATION, ease: IOS_KEYBOARD_EASE }}
+    >
+      <div className="nm-mobile-node-composer__handle" aria-hidden />
+      <div className="nm-mobile-node-composer__chips">
+        <input
+          ref={titleRef}
+          type="text"
+          enterKeyHint="done"
+          value={titleValue}
+          onChange={(e) => open && onUpdate?.({ title: e.target.value })}
+          onPointerDown={(e) => e.stopPropagation()}
+          placeholder={displayNodeTitle(displayNode)}
+          aria-label="Node title"
+          className="nm-mobile-node-composer__title"
+        />
+        <LiquidGlassIos26Button
+          type="button"
+          size="sm"
+          title="Edit node"
+          aria-label="Edit node"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => onOpenEdit?.(displayNode.id)}
+          icon={<SlidersHorizontal size={15} strokeWidth={1.75} />}
+          className="nm-mobile-node-composer__edit !min-h-0 !p-2 !px-3 !shadow-none"
+          fluid={false}
+          motionPress={false}
+        >
+          Edit
+        </LiquidGlassIos26Button>
+      </div>
+      {isNoteNode(displayNode) ? (
+        <textarea
+          ref={bodyRef}
+          value={displayNode.content ?? ''}
+          onChange={(e) => open && onUpdate?.({ content: e.target.value })}
+          onPointerDown={(e) => e.stopPropagation()}
+          placeholder="Plan, ask, build…"
+          aria-label="Note content"
+          rows={3}
+          className="nm-mobile-node-composer__body"
+        />
+      ) : null}
+    </motion.div>
+  ) : null;
 
   const ui = (
-    <div className="nm-mobile-node-composer" role="presentation">
-      <div className="nm-mobile-node-composer__sheet nm-mobile__chrome glass-blur glass-surface-strong glass-border">
-        <div className="nm-mobile-node-composer__handle" aria-hidden />
-        <div className="nm-mobile-node-composer__chips">
-          <input
-            ref={titleRef}
-            type="text"
-            value={titleValue}
-            onChange={(e) => onUpdate?.({ title: e.target.value })}
-            onPointerDown={(e) => e.stopPropagation()}
-            placeholder={displayNodeTitle(node)}
-            aria-label="Node title"
-            className="nm-mobile-node-composer__title"
-          />
-          <LiquidGlassIos26Button
-            type="button"
-            size="sm"
-            title="Edit node"
-            aria-label="Edit node"
-            onClick={() => onOpenEdit?.(node.id)}
-            icon={<SlidersHorizontal size={15} strokeWidth={1.75} />}
-            className="nm-mobile-node-composer__edit !min-h-0 !p-2 !px-3 !shadow-none"
-            fluid={false}
-            motionPress={false}
-          >
-            Edit
-          </LiquidGlassIos26Button>
-        </div>
-        {isNoteNode(node) ? (
-          <textarea
-            ref={bodyRef}
-            value={node.content ?? ''}
-            onChange={(e) => onUpdate?.({ content: e.target.value })}
-            onPointerDown={(e) => e.stopPropagation()}
-            placeholder="Plan, ask, build…"
-            aria-label="Note content"
-            rows={3}
-            className="nm-mobile-node-composer__body"
-          />
-        ) : null}
-      </div>
-    </div>
+    <AnimatePresence mode="wait">
+      {open && displayNode ? (
+        <motion.div
+          key={displayNode.id}
+          className="nm-mobile-node-composer"
+          role="presentation"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: IOS_KEYBOARD_EASE }}
+        >
+          {sheet}
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 
   return typeof document !== 'undefined' ? createPortal(ui, document.body) : ui;

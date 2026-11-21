@@ -189,7 +189,11 @@ html[data-a11y-font='xl'] .nm-mobile__split {
   padding: 0 calc(0.65rem + var(--safe-right))
     calc(0.55rem + var(--safe-bottom))
     calc(0.65rem + var(--safe-left));
-  transition: bottom var(--nm-ios-keyboard, 250ms cubic-bezier(0.32, 0.72, 0, 1));
+  transition:
+    bottom var(--nm-ios-keyboard, 250ms cubic-bezier(0.32, 0.72, 0, 1)),
+    opacity var(--nm-ios-keyboard, 250ms cubic-bezier(0.32, 0.72, 0, 1)),
+    transform var(--nm-ios-keyboard, 250ms cubic-bezier(0.32, 0.72, 0, 1));
+  transform: translateY(0) scale(1);
 }
 
 html.nm-keyboard-open .nm-mobile__dock {

@@ -44,6 +44,19 @@ function isKeyboardLikelyOpen(layoutHeight) {
   return vv.height < layoutHeight * 0.82 || layoutHeight - vv.height > 120;
 }
 
+/** Layout frame height used for keyboard heuristics (CSS var or measured lock). */
+export function getAppFrameHeight() {
+  const root = document.documentElement;
+  const computed = Number.parseFloat(getComputedStyle(root).getPropertyValue('--app-frame-height'));
+  if (Number.isFinite(computed) && computed >= 80) return computed;
+  if (lockedHeight >= 80) return lockedHeight;
+  return Math.round(window.innerHeight || 0);
+}
+
+export function isMobileKeyboardOpen() {
+  return isMobileLike() && isKeyboardLikelyOpen(getAppFrameHeight());
+}
+
 /** True size of a fixed inset:0 layer — avoids baking in a short --app-frame-height. */
 function measureFixedInsetSize() {
   const probe = document.createElement('div');

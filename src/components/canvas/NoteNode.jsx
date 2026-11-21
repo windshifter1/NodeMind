@@ -322,6 +322,18 @@ export default function NoteNode({
     if (editingTitle) return;
     e.stopPropagation();
     onArmNodeDrag?.(node.id, e, (ev) => {
+      if (onRequestMobileComposer) {
+        const now = Date.now();
+        const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
+        if (selected || quickSecondTap) {
+          lastTitleTapRef.current = 0;
+          beginTitleEdit();
+          return;
+        }
+        lastTitleTapRef.current = now;
+        onSelectNode?.(node.id, ev);
+        return;
+      }
       const now = Date.now();
       if (now - lastTitleTapRef.current < DOUBLE_TAP_MS) {
         lastTitleTapRef.current = 0;
@@ -631,24 +643,28 @@ export default function NoteNode({
       )}
 
       {!bodyCollapsed && isNoteNode(node) && (
-        <textarea
-          ref={textareaRef}
-          value={node.content}
-          onChange={(e) => onUpdate({ content: e.target.value })}
-          onInput={autoResize}
-          readOnly={Boolean(onRequestMobileComposer) || mobileComposerActive}
-          tabIndex={onRequestMobileComposer ? -1 : undefined}
+        <div
+          className={`relative${onRequestMobileComposer ? ' cursor-text' : ''}`}
           onPointerDown={(e) => {
+            if (!onRequestMobileComposer || mobileComposerActive) return;
             e.stopPropagation();
-            if (onRequestMobileComposer) {
-              e.preventDefault();
-              onRequestMobileComposer(node.id, 'content');
-            }
+            e.preventDefault();
+            onRequestMobileComposer(node.id, 'content');
           }}
-          placeholder="Write your thoughts…"
-          className={`w-full resize-none outline-none bg-transparent text-sm p-3 leading-relaxed ${darkNodes ? 'text-zinc-200 placeholder:text-zinc-500' : 'text-slate-700 placeholder:text-slate-400'}${mobileComposerActive ? ' opacity-60' : ''}`}
-          style={{ minHeight: 64 }}
-        />
+        >
+          <textarea
+            ref={textareaRef}
+            value={node.content}
+            onChange={(e) => onUpdate({ content: e.target.value })}
+            onInput={autoResize}
+            readOnly={Boolean(onRequestMobileComposer)}
+            tabIndex={onRequestMobileComposer ? -1 : undefined}
+            aria-hidden={onRequestMobileComposer ? true : undefined}
+            placeholder="Write your thoughts…"
+            className={`w-full resize-none outline-none bg-transparent text-sm p-3 leading-relaxed pointer-events-none ${darkNodes ? 'text-zinc-200 placeholder:text-zinc-500' : 'text-slate-700 placeholder:text-slate-400'}${mobileComposerActive ? ' opacity-55' : ''}`}
+            style={{ minHeight: 64 }}
+          />
+        </div>
       )}
     </div>
   );

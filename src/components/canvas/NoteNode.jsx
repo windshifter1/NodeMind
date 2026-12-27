@@ -644,12 +644,19 @@ export default function NoteNode({
 
       {!bodyCollapsed && isNoteNode(node) && (
         <div
-          className={`relative${onRequestMobileComposer ? ' cursor-text' : ''}`}
+          className={`relative select-text${onRequestMobileComposer ? ' cursor-text' : ''}`}
           onPointerDown={(e) => {
-            if (!onRequestMobileComposer || mobileComposerActive) return;
+            if (e.button !== 0 && e.button !== -1) return;
+            if (mobileComposerActive) return;
             e.stopPropagation();
-            e.preventDefault();
-            onRequestMobileComposer(node.id, 'content');
+            if (onRequestMobileComposer) {
+              e.preventDefault();
+              onRequestMobileComposer(node.id, 'content');
+              return;
+            }
+            onCancelNodeDrag?.();
+            onSelectNode?.(node.id, e);
+            requestAnimationFrame(() => textareaRef.current?.focus());
           }}
         >
           <textarea
@@ -661,8 +668,14 @@ export default function NoteNode({
             tabIndex={onRequestMobileComposer ? -1 : undefined}
             aria-hidden={onRequestMobileComposer ? true : undefined}
             placeholder="Write your thoughts…"
-            className={`w-full resize-none outline-none bg-transparent text-sm p-3 leading-relaxed pointer-events-none ${darkNodes ? 'text-zinc-200 placeholder:text-zinc-500' : 'text-slate-700 placeholder:text-slate-400'}${mobileComposerActive ? ' opacity-55' : ''}`}
+            className={`w-full resize-none outline-none bg-transparent text-sm p-3 leading-relaxed ${
+              onRequestMobileComposer ? 'pointer-events-none' : 'pointer-events-auto'
+            } ${darkNodes ? 'text-zinc-200 placeholder:text-zinc-500' : 'text-slate-700 placeholder:text-slate-400'}${mobileComposerActive ? ' opacity-55' : ''}`}
             style={{ minHeight: 64 }}
+            onPointerDown={(e) => {
+              if (onRequestMobileComposer) return;
+              e.stopPropagation();
+            }}
           />
         </div>
       )}

@@ -45,6 +45,8 @@ export function chooseStrategy(analysis, options = {}) {
   }
   if (analysis.type === 'hub') return 'radial';
   if (analysis.roots?.length === 1 && analysis.nodeCount <= 48) return 'tree';
+  // Force-directed organic collapses small dense cycles into overlapping blobs.
+  if (analysis.cyclic && analysis.nodeCount <= 48) return 'tree';
   return 'organic';
 }
 

@@ -12,6 +12,8 @@ import {
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { useTutorialHighlight } from '@/hooks/useTutorialHighlight';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
+import ToolbarButton from '@/ui/components/ToolbarButton';
+
 function AutoOrganiseAllIcon({ size = 15 }) {
   return (
     <svg
@@ -52,34 +54,6 @@ function AutoOrganiseSelectedIcon({ size = 15 }) {
       <rect x="7" y="13" width="4" height="4" rx="0.75" />
       <rect x="13" y="13" width="4" height="4" rx="0.75" />
     </svg>
-  );
-}
-
-function ToolbarButton({
-  children,
-  onClick,
-  title,
-  disabled = false,
-  active = false,
-  className = '',
-  'data-selection-arm-button': selectionArmButton,
-}) {
-  return (
-    <button
-      onClick={disabled ? undefined : onClick}
-      title={title}
-      disabled={disabled}
-      data-selection-arm-button={selectionArmButton ? '' : undefined}
-      className={`nm-toolbar__btn inline-flex shrink-0 items-center justify-center rounded-md p-1.5 transition ${
-        disabled
-          ? 'cursor-not-allowed text-nm-text-subtle'
-          : active
-            ? 'bg-nm-hover-strong text-nm-text'
-            : 'text-nm-text-secondary hover:bg-nm-hover hover:text-nm-text'
-      } ${className}`}
-    >
-      {children}
-    </button>
   );
 }
 

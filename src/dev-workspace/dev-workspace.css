@@ -1,0 +1,144 @@
+/* Developer workspace only — not part of shipped Noded product chrome. */
+
+.devws-root {
+  min-height: var(--app-frame-height, 100%);
+  background: #12141a;
+  color: #e8eaef;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+.devws-banner {
+  background: #3d1f1f;
+  border-bottom: 1px solid #7a3030;
+  color: #ffc9c9;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 0.35rem 0.75rem;
+}
+
+.devws-layout {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+.devws-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  color: #9aa3b5;
+  margin-bottom: 1rem;
+}
+
+.devws-back:hover {
+  color: #fff;
+}
+
+.devws-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+
+.devws-subtitle {
+  font-size: 0.9rem;
+  color: #9aa3b5;
+  margin: 0 0 1.25rem;
+  line-height: 1.45;
+}
+
+.devws-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.devws-table th,
+.devws-table td {
+  border-bottom: 1px solid #2a2f3a;
+  padding: 0.65rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.devws-table th {
+  color: #9aa3b5;
+  font-weight: 500;
+}
+
+.devws-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: #2a3550;
+  color: #a8c4ff;
+}
+
+.devws-link {
+  color: #8eb4ff;
+  font-weight: 500;
+}
+
+.devws-link:hover {
+  text-decoration: underline;
+}
+
+.devws-lab-shell {
+  display: flex;
+  flex-direction: column;
+  height: var(--app-frame-height, 100vh);
+  background: var(--nm-page, #efeff0);
+}
+
+.devws-lab-chrome {
+  flex-shrink: 0;
+  background: #1a1d26;
+  border-bottom: 1px solid #2a2f3a;
+  padding: 0.75rem 1rem;
+  color: #e8eaef;
+}
+
+.devws-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.devws-mode-tab {
+  border: 1px solid #3d4556;
+  background: #252a36;
+  color: #cdd3df;
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.devws-mode-tab--active {
+  border-color: #6b8cce;
+  background: #2a3550;
+  color: #fff;
+}
+
+.devws-mode-summary {
+  font-size: 0.8125rem;
+  color: #9aa3b5;
+  margin: 0.5rem 0 0;
+  line-height: 1.4;
+  max-width: 42rem;
+}
+
+.devws-lab-canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}

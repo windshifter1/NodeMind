@@ -2,6 +2,7 @@
 
 Local-first mind map canvas (React + Vite). All state lives in the browser (`localStorage`). Built by Windshifter.
 
+**Human codebase map:** [`docs/CODEBASE.md`](./docs/CODEBASE.md)  
 **User setup / deploy:** [`README.md`](./README.md)  
 **Versioning:** only touch [`version.json`](./version.json) via `node scripts/version.mjs` — see [`docs/VERSIONING.md`](./docs/VERSIONING.md).
 
@@ -20,13 +21,16 @@ Local-first mind map canvas (React + Vite). All state lives in the browser (`loc
 ```
 NodeMind/
 ├── index.html, src/main.jsx     # Entry; theme + SW registration
-├── src/App.jsx                  # Shell; offline badge
+├── src/App.jsx                  # Routing: / product, /dev labs (dev builds only)
 ├── src/pages/Canvas.jsx         # Main screen: pan/zoom, dialogs, onboarding boot
+├── src/ui/                      # UnifiedUI — import chrome from @/ui
+├── src/dev-workspace/           # NOT SHIPPED — /dev hub and labs (no product imports)
 ├── src/hooks/
 │   ├── useWorkspaces.js         # Workspace reducer + localStorage persistence
 │   ├── useSpacePan.js           # Canvas pan (space + drag)
 │   └── useTutorialHighlight.js  # Onboarding highlight targets
-├── src/components/canvas/       # Toolbar, board, nodes, workspace bar, dialogs, terminal UI
+├── src/components/canvas/       # Board, nodes, Toolbar, dialogs, terminal UI
+├── src/components/shell/        # AppSidebar, AppChrome, NewNodeDock
 ├── src/components/onboarding/   # First-run tour
 ├── src/lib/
 │   ├── canvasConstants.js       # Node geometry, zoom, auto-layout wrappers, sockets/edges
@@ -45,13 +49,13 @@ NodeMind/
 ```
 main.jsx → App.jsx → Canvas.jsx
                           ├── AppSidebar       (workspaces, settings)
-                          ├── top bar          (current workspace + workflow tools)
+                          ├── AppChrome        (top bar / mobile workflow — UnifiedUI entry)
                           ├── CanvasBoard      (nodes, edges)
-                          ├── NewNodeDock      (add node)
+                          ├── NewNodeDock      (add node, wide layout)
                           └── dialogs / OnboardingTour
 ```
 
-Shell layout philosophy: [`docs/GEN-II-REBRAND-PLAN.md`](./docs/GEN-II-REBRAND-PLAN.md).
+Product philosophy: [`docs/PRODUCT-PHILOSOPHY.md`](./docs/PRODUCT-PHILOSOPHY.md). Chrome components: [`docs/UNIFIED-UI.md`](./docs/UNIFIED-UI.md). Dev labs: [`docs/DEV-WORKSPACE.md`](./docs/DEV-WORKSPACE.md) — **never import `dev-workspace` from product code**.
 
 **State:** `useWorkspaces` holds `{ workspaces[], activeId }`. Each workspace has metadata (name, colour, icon, orientation, layout settings), `nodes[]`, `edges[]`, `nextZ`, and `terminal` (per-workspace CLI buffer).
 
@@ -93,7 +97,8 @@ CLI smoke test: `node scripts/test-layout.mjs`.
 |------|------------------|
 | `CanvasBoard.jsx` | Infinite canvas, selection, connections, bin delete |
 | `NoteNode.jsx` | Node chrome, edit affordances |
-| `Toolbar.jsx` | Top-bar workflow: add, draw, organise, share, save, terminal |
+| `shell/AppChrome.jsx` | Single chrome entry (wide → Toolbar in top bar) |
+| `Toolbar.jsx` | Top-bar workflow buttons (used via AppChrome) |
 | `shell/AppSidebar.jsx` | Collapsible left rail: workspaces + settings |
 | `shell/NewNodeDock.jsx` | Bottom-right new node |
 | `NodeEditDialog.jsx`, `WorkspaceEditDialog.jsx` | Metadata editors |
@@ -115,7 +120,8 @@ Git commit/branch are injected at build time in `vite.config.js` as `__NODEMIND_
 
 ## Conventions for contributors
 
-- Use `@/` imports for `src/`.
+- Use `@/` imports for `src/`. Use `@/ui` for new chrome primitives.
+- Do not import `@/dev-workspace/*` from product code.
 - Keep components functional; workspace graph logic belongs in the reducer or `canvasConstants` / `layout`, not duplicated in UI.
 - Do not hardcode version or build strings; use `version.json` and `appVersion.js`.
 - Match existing Tailwind tokens (e.g. `bg-nm-canvas`) and dialog patterns when adding UI.

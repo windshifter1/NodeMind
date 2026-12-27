@@ -9,19 +9,17 @@ import {
 } from 'lucide-react';
 import { normalizeBackgroundArt, PEN_WIDTH_PRESETS } from '@/lib/backgroundArt';
 import { addBackgroundImage } from '@/lib/backgroundArtImages';
-import { LiquidGlassIos26Button } from '@/lib/liquid-glass';
+import IconButton from '@/ui/components/IconButton';
 
 function PillButton({ active, title, onClick, children }) {
   return (
-    <LiquidGlassIos26Button
-      type="button"
+    <IconButton
       title={title}
-      aria-label={title}
       aria-pressed={active}
+      active={active}
       onClick={onClick}
-      size="sm"
       icon={children}
-      className={`nm-draw-pill__btn !min-h-0 !min-w-0 !p-2.5 !shadow-none ${active ? 'is-on' : ''}`}
+      className={`nm-draw-pill__btn nm-toolbar__btn ${active ? 'is-on' : ''}`}
     />
   );
 }

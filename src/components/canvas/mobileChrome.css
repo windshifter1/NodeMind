@@ -1,36 +1,29 @@
-/* Mobile chrome — curved frosted glass over the canvas (backdrop-filter, not glow fakery). */
+/* Mobile chrome — same elevated surfaces as desktop Gen II (UnifiedUI). */
 
 .nm-mobile__chrome {
   --nm-mobile-radius-pill: 999px;
   --nm-mobile-radius-sheet: 22px;
   --nm-mobile-radius-tile: 14px;
-  border: 1px solid oklch(1 0 0 / 0.2);
-  background: oklch(0.98 0.002 260 / 0.55);
-  box-shadow: none;
-}
-
-html[data-theme='dark'] .nm-mobile__chrome {
-  border-color: oklch(1 0 0 / 0.1);
-  background: oklch(0.18 0.008 260 / 0.42);
-}
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .nm-mobile__chrome {
-    background: oklch(0.99 0.002 260 / 0.16);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
-  }
-
-  html[data-theme='dark'] .nm-mobile__chrome {
-    background: oklch(0.16 0.006 260 / 0.28);
-  }
+  border: 1px solid var(--nm-border);
+  background: var(--nm-elevated);
+  box-shadow: var(--nm-shadow);
 }
 
 html[data-a11y-contrast='high'] .nm-mobile__chrome {
-  background: var(--nm-elevated);
   border-color: var(--nm-border-strong);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+}
+
+.nm-mobile__split-btn {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--nm-mobile-radius-pill);
+  background: transparent;
+  color: var(--nm-text-secondary);
+}
+
+.nm-mobile__split-btn:hover {
+  background: var(--nm-hover);
+  color: var(--nm-text);
 }
 
 .nm-mobile__btn {

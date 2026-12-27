@@ -634,29 +634,13 @@
   z-index: 120;
   min-width: 11.5rem;
   padding: 0.35rem;
-  border-radius: 18px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  border: 1px solid oklch(1 0 0 / 0.14);
-  background: oklch(0.24 0.01 260 / 0.62);
-}
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .nm-sidebar__glass-menu {
-    background: oklch(0.22 0.01 260 / 0.38);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
-  }
-
-  html[data-theme='light'] .nm-sidebar__glass-menu {
-    background: oklch(0.99 0.002 260 / 0.22);
-  }
-}
-
-html[data-theme='light'] .nm-sidebar__glass-menu {
-  background: oklch(0.99 0.002 260 / 0.72);
-  border-color: oklch(0.25 0.01 260 / 0.12);
+  border: 1px solid var(--nm-border);
+  background: var(--nm-panel);
+  box-shadow: var(--nm-shadow);
 }
 
 .nm-sidebar__glass-menu-item {

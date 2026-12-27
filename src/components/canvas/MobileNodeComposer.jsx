@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
 import { isMobileKeyboardOpen } from '@/lib/lockMobileViewport';
-import { LiquidGlassIos26Button } from '@/lib/liquid-glass/LiquidGlassIos26Button';
+import ToolbarButton from '@/ui/components/ToolbarButton';
 import './mobileNodeComposer.css';
 
 const IOS_KEYBOARD_EASE = [0.32, 0.72, 0, 1];
@@ -145,7 +145,7 @@ export default function MobileNodeComposer({
   const sheet = displayNode ? (
     <motion.div
       ref={sheetRef}
-      className="nm-mobile-node-composer__sheet nm-mobile__chrome glass-blur glass-surface-strong glass-border"
+      className="nm-mobile-node-composer__sheet nm-mobile__chrome"
       initial={{ opacity: 0, y: 18, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 14, scale: 0.99 }}
@@ -164,20 +164,15 @@ export default function MobileNodeComposer({
           aria-label="Node title"
           className="nm-mobile-node-composer__title"
         />
-        <LiquidGlassIos26Button
-          type="button"
-          size="sm"
+        <ToolbarButton
           title="Edit node"
-          aria-label="Edit node"
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => onOpenEdit?.(displayNode.id)}
-          icon={<SlidersHorizontal size={15} strokeWidth={1.75} />}
-          className="nm-mobile-node-composer__edit !min-h-0 !p-2 !px-3 !shadow-none"
-          fluid={false}
-          motionPress={false}
+          className="nm-mobile-node-composer__edit gap-1.5 px-3"
         >
-          Edit
-        </LiquidGlassIos26Button>
+          <SlidersHorizontal size={15} strokeWidth={1.75} />
+          <span className="text-sm font-medium">Edit</span>
+        </ToolbarButton>
       </div>
       {isNoteNode(displayNode) ? (
         <textarea

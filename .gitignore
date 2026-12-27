@@ -32,3 +32,6 @@ dist-ssr
 
 # Local Android wrapper output (APK + generated Capacitor project)
 /Android/
+
+# Local reference videos (not part of the app)
+*.mp4

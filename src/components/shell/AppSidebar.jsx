@@ -14,11 +14,7 @@ import {
 import { PRODUCT_NAME } from '@/lib/brand';
 import WorkspaceIcon from '@/components/shell/WorkspaceIcon';
 import { emitTutorial } from '@/lib/tutorialEvents';
-import {
-  LiquidGlassButton,
-  LiquidGlassIos26Button,
-  MobileSearchBar,
-} from '@/lib/liquid-glass';
+import { CanvasSearchField, IconButton } from '@/ui';
 
 const LONG_PRESS_MS = 420;
 
@@ -39,33 +35,28 @@ function PushSidebarSearchToggle({ searchOpen, onToggle }) {
 
 function PushSidebarNew({ onClick }) {
   return (
-    <LiquidGlassButton
+    <button
       type="button"
-      variant="primary"
-      size="md"
-      fullWidth
       data-onboarding="workspace-create"
       title="New canvas"
+      className="nm-sidebar__new nm-sidebar__new--solid"
       onClick={onClick}
-      icon={<Plus size={18} strokeWidth={2.25} />}
-      className="nm-sidebar__new nm-sidebar__new--solid !justify-center"
     >
-      New canvas
-    </LiquidGlassButton>
+      <Plus size={18} strokeWidth={2.25} />
+      <span>New canvas</span>
+    </button>
   );
 }
 
 function PushSidebarSettingsOrb({ onClick }) {
   return (
-    <LiquidGlassIos26Button
-      type="button"
-      size="sm"
-      data-onboarding="toolbar-settings"
+    <IconButton
       title="Settings"
-      aria-label="Settings"
+      orb
+      data-onboarding="toolbar-settings"
+      className="nm-sidebar__settings-orb nm-mobile__chrome"
       onClick={onClick}
       icon={<Settings size={18} strokeWidth={1.75} />}
-      className="nm-sidebar__settings-orb !min-h-0 !min-w-0 !p-2.5 !shadow-none"
     />
   );
 }
@@ -90,19 +81,10 @@ function PushWorkspaceRow({ ws, active, onSelect, onEdit, onDelete, onCloseDrawe
   return (
     <>
       <div className={`nm-sidebar__row ${active ? 'nm-sidebar__row--on' : ''}`}>
-        <LiquidGlassButton
+        <button
           type="button"
-          variant="ghost"
-          fullWidth
-          fluid
-          motionPress
-          splashSize={88}
-          tapScale={0.97}
           title={ws.name}
-          className={`nm-sidebar__item nm-sidebar__item--liquid !justify-start !rounded-2xl ${
-            active ? 'nm-sidebar__item--on' : ''
-          }`}
-          icon={<WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />}
+          className={`nm-sidebar__item ${active ? 'nm-sidebar__item--on' : ''}`}
           onPointerDown={(event) => {
             longPressRef.current = false;
             clearTimer();
@@ -129,8 +111,9 @@ function PushWorkspaceRow({ ws, active, onSelect, onEdit, onDelete, onCloseDrawe
             openMenuAt(event.clientX, event.clientY);
           }}
         >
-          {ws.name}
-        </LiquidGlassButton>
+          <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />
+          <span>{ws.name}</span>
+        </button>
       </div>
       {menu ? (
         <WorkspaceGlassMenu
@@ -176,32 +159,19 @@ function WorkspaceGlassMenu({ x, y, name, onRename, onDelete, onClose }) {
       style={{ left, top }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <LiquidGlassButton
+      <button type="button" role="menuitem" className="nm-sidebar__glass-menu-item" onClick={onRename}>
+        <Pencil size={16} strokeWidth={1.75} />
+        <span>Rename</span>
+      </button>
+      <button
         type="button"
         role="menuitem"
-        variant="ghost"
-        fullWidth
-        fluid={false}
-        motionPress={false}
-        className="nm-sidebar__glass-menu-item !justify-start"
-        onClick={onRename}
-        icon={<Pencil size={16} strokeWidth={1.75} />}
-      >
-        Rename
-      </LiquidGlassButton>
-      <LiquidGlassButton
-        type="button"
-        role="menuitem"
-        variant="danger"
-        fullWidth
-        fluid={false}
-        motionPress={false}
-        className="nm-sidebar__glass-menu-item nm-sidebar__glass-menu-item--danger !justify-start"
+        className="nm-sidebar__glass-menu-item nm-sidebar__glass-menu-item--danger"
         onClick={onDelete}
-        icon={<Trash2 size={16} strokeWidth={1.75} />}
       >
-        Delete
-      </LiquidGlassButton>
+        <Trash2 size={16} strokeWidth={1.75} />
+        <span>Delete</span>
+      </button>
     </div>
   );
 
@@ -353,7 +323,7 @@ export default function AppSidebar({
         {push ? (
           <div className={`nm-sidebar__search-slot ${searchOpen ? 'is-open' : ''}`}>
             <div className="nm-sidebar__search-slot-inner">
-              <MobileSearchBar
+              <CanvasSearchField
                 inputRef={searchInputRef}
                 className="nm-sidebar__mobile-search"
                 placeholder="Search canvases"

@@ -1,0 +1,9 @@
+/**
+ * UnifiedUI — public import surface for Noded chrome.
+ */
+export { default as ToolbarButton } from '@/ui/components/ToolbarButton';
+export { default as IconButton } from '@/ui/components/IconButton';
+export { default as BottomSheet } from '@/ui/components/BottomSheet';
+export { default as CanvasSearchField } from '@/ui/components/CanvasSearchField';
+export { useLayoutMode } from '@/ui/hooks/useLayoutMode';
+export * from '@/ui/dialog';

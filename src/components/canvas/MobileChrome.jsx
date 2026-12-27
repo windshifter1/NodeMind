@@ -10,48 +10,11 @@ import {
   Wrench,
   PanelLeft,
   Paintbrush,
-  X,
 } from 'lucide-react';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
-import {
-  LiquidGlassButton,
-  LiquidGlassIos26Button,
-  LiquidGlassSheet,
-} from '@/lib/liquid-glass';
+import { BottomSheet, IconButton } from '@/ui';
 import './mobileChrome.css';
-
-function LgOrb({ title, active = false, className = '', onClick, disabled, icon, children, ...rest }) {
-  return (
-    <LiquidGlassIos26Button
-      type="button"
-      title={title}
-      aria-label={title}
-      disabled={disabled}
-      onClick={disabled ? undefined : onClick}
-      size="sm"
-      icon={icon ?? children}
-      className={`nm-mobile__btn nm-mobile__orb !min-h-0 !min-w-0 !p-0 !shadow-none ${
-        active ? 'nm-mobile__btn--active' : ''
-      } ${className}`}
-      {...rest}
-    />
-  );
-}
-
-function SplitChromeButton({ title, icon, onClick }) {
-  return (
-    <LiquidGlassIos26Button
-      type="button"
-      title={title}
-      aria-label={title}
-      size="sm"
-      onClick={onClick}
-      icon={icon}
-      className="nm-mobile__split-btn !min-h-0 !min-w-0 !rounded-none !border-0 !p-0 !shadow-none"
-    />
-  );
-}
 
 function AutoOrganiseAllIcon({ size = 18 }) {
   return (
@@ -96,47 +59,18 @@ function AutoOrganiseSelectedIcon({ size = 18 }) {
   );
 }
 
-function MoreSheet({ open, onClose, title, children }) {
-  return (
-    <LiquidGlassSheet
-      isOpen={open}
-      onClose={onClose}
-      variant="compact"
-      className="nm-mobile__sheet nm-mobile__chrome !max-w-none"
-      header={
-        <div className="nm-mobile__sheet-head">
-          <p className="nm-mobile__sheet-title">{title}</p>
-          <LiquidGlassIos26Button
-            type="button"
-            title="Close"
-            aria-label="Close"
-            size="sm"
-            onClick={onClose}
-            icon={<X size={16} />}
-            className="nm-mobile__sheet-close !min-h-0 !min-w-0 !p-2 !shadow-none"
-          />
-        </div>
-      }
-    >
-      <div className="nm-mobile__sheet-grid !px-0 !pb-0">{children}</div>
-    </LiquidGlassSheet>
-  );
-}
-
 function SheetItem({ icon: Icon, label, onClick, disabled = false, dataOnboarding }) {
   return (
-    <LiquidGlassButton
+    <button
       type="button"
-      variant="ghost"
-      fullWidth
       disabled={disabled}
       onClick={onClick}
       data-onboarding={dataOnboarding}
-      icon={<Icon size={18} />}
-      className="nm-mobile__sheet-item !justify-start !rounded-2xl"
+      className="nm-mobile__sheet-item"
     >
-      {label}
-    </LiquidGlassButton>
+      <Icon size={18} />
+      <span>{label}</span>
+    </button>
   );
 }
 
@@ -200,15 +134,15 @@ export default function MobileChrome({
 
   const patchBg = (patch) => onBackgroundArtChange?.({ ...bg, ...patch });
 
-  const iconBtnClass =
-    'nm-mobile__btn !min-h-0 !min-w-0 !p-2.5 !rounded-2xl !shadow-none';
+  const iconBtnClass = 'nm-mobile__btn !min-h-0 !min-w-0 !p-2.5';
 
   return (
     <>
       <div className="nm-mobile__top" data-mobile-chrome data-onboarding="mobile-top">
         <div className="nm-mobile__cluster">
-          <LgOrb
+          <IconButton
             title="Menu"
+            orb
             className="nm-mobile__chrome"
             onClick={() => onOpenSidebar?.()}
             data-mobile-chrome
@@ -217,23 +151,26 @@ export default function MobileChrome({
           />
 
           <div className="nm-mobile__split nm-mobile__chrome" role="group" aria-label="Save and share">
-            <SplitChromeButton
+            <IconButton
               title="Save"
-              icon={<Save size={16} strokeWidth={1.75} />}
+              className="nm-mobile__split-btn"
               onClick={() => onOpenSave?.()}
+              icon={<Save size={16} strokeWidth={1.75} />}
             />
             <span className="nm-mobile__split-div" aria-hidden="true" />
-            <SplitChromeButton
+            <IconButton
               title="Share"
-              icon={<Share2 size={16} strokeWidth={1.75} />}
+              className="nm-mobile__split-btn"
               onClick={() => onOpenShare?.()}
+              icon={<Share2 size={16} strokeWidth={1.75} />}
             />
           </div>
         </div>
 
         <div className="nm-mobile__top-end" data-onboarding="toolbar-recenter">
-          <LgOrb
+          <IconButton
             title="Recenter"
+            orb
             className="nm-mobile__chrome"
             onClick={() => {
               onRecenter();
@@ -246,25 +183,23 @@ export default function MobileChrome({
 
       <div data-onboarding="toolbar" data-mobile-chrome className="nm-mobile__dock">
         <div className="nm-mobile__composer nm-mobile__chrome">
-          <LiquidGlassIos26Button
-            type="button"
+          <IconButton
             title="Add node"
-            aria-label="Add node"
-            size="sm"
+            primary
+            orb
             onClick={() => {
               setMoreSheetOpen(false);
               onAddNodeCenter();
             }}
             data-onboarding="toolbar-add"
+            className="nm-mobile__composer-add"
             icon={<Plus size={20} strokeWidth={2.25} />}
-            className="nm-mobile__composer-add nm-mobile__btn nm-mobile__btn--primary !min-h-0 !min-w-0 !p-0 !shadow-none"
           />
 
           <div className="nm-mobile__composer-tools">
-            <LiquidGlassIos26Button
-              type="button"
+            <IconButton
               title="Draw"
-              size="sm"
+              active={drawMode}
               onClick={() => {
                 if (!drawMode) patchBg({ tool: 'pen' });
                 if (selectionArmed) onToggleSelectionArm?.();
@@ -272,24 +207,21 @@ export default function MobileChrome({
                 setMoreSheetOpen(false);
               }}
               icon={<Paintbrush size={18} strokeWidth={1.75} />}
-              className={`${iconBtnClass} ${drawMode ? 'nm-mobile__btn--active' : ''}`}
+              className={iconBtnClass}
             />
-            <LiquidGlassIos26Button
-              type="button"
+            <IconButton
               title="Tools"
-              size="sm"
+              active={moreSheetOpen}
               data-onboarding="toolbar-tools"
               onClick={() => {
                 if (moreSheetOpen) closeMoreSheet();
                 else openMoreSheet({ fromTools: true });
               }}
               icon={<Wrench size={18} strokeWidth={1.75} />}
-              className={`${iconBtnClass} ${moreSheetOpen ? 'nm-mobile__btn--active' : ''}`}
+              className={iconBtnClass}
             />
-            <LiquidGlassIos26Button
-              type="button"
+            <IconButton
               title="Terminal"
-              size="sm"
               onClick={() => {
                 onOpenTerminal();
                 setMoreSheetOpen(false);
@@ -297,25 +229,24 @@ export default function MobileChrome({
               icon={<Terminal size={18} strokeWidth={1.75} />}
               className={iconBtnClass}
             />
-            <LiquidGlassIos26Button
-              type="button"
+            <IconButton
               data-selection-arm-button
               data-onboarding="toolbar-selection"
               title={selectionArmed ? 'Selection Mode armed — drag on canvas' : 'Selection Mode'}
-              size="sm"
+              active={selectionArmed}
               onClick={() => {
                 const next = !selectionArmed;
                 onToggleSelectionArm();
                 if (next) emitTutorial('toolbar.selection.arm');
               }}
               icon={<SquareDashed size={18} />}
-              className={`${iconBtnClass} ${selectionArmed ? 'nm-mobile__btn--active' : ''}`}
+              className={iconBtnClass}
             />
           </div>
         </div>
       </div>
 
-      <MoreSheet open={moreSheetOpen} title="Tools" onClose={closeMoreSheet}>
+      <BottomSheet open={moreSheetOpen} title="Tools" onClose={closeMoreSheet}>
         <SheetItem
           icon={AutoOrganiseAllIcon}
           label="Organise all"
@@ -343,7 +274,7 @@ export default function MobileChrome({
             closeMoreSheet();
           }}
         />
-      </MoreSheet>
+      </BottomSheet>
     </>
   );
 }

@@ -23,6 +23,10 @@ npm run dev
 
 Open [http://localhost:5173/NodeMind/](http://localhost:5173/NodeMind/) (Vite uses `/NodeMind/` as the base path to match GitHub Pages).
 
+**Learning the code?** Start with [`docs/CODEBASE.md`](./docs/CODEBASE.md).
+
+**Developer workspace (local only):** in dev mode, open `/NodeMind/dev` for experiments — see [`docs/DEV-WORKSPACE.md`](./docs/DEV-WORKSPACE.md). This does not ship in production builds.
+
 ## Build
 
 ```bash
@@ -59,10 +63,6 @@ In the app terminal: `version`, `version help`.
 4. Push to `dev` — the workflow builds `dist/` and publishes that folder only. GitHub Pages tracks the `dev` branch.
 
 Live URL: `https://windshifter1.github.io/NodeMind/`
-
-Edge-aware auto-organise experiments:
-- Curve-fan: `https://windshifter1.github.io/NodeMind/dev`
-- Node-spread: `https://windshifter1.github.io/NodeMind/dev2`
 
 After deploy, open the site and check the browser Network tab: requests should go to `/NodeMind/assets/index-*.js`, and the manifest should load from `/NodeMind/manifest.json`.
 

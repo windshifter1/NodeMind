@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import CanvasBoard from '@/components/canvas/CanvasBoard';
-import Toolbar from '@/components/canvas/Toolbar';
 import DrawToolPill from '@/components/canvas/DrawToolPill';
-import MobileChrome from '@/components/canvas/MobileChrome';
+import AppChrome from '@/components/shell/AppChrome';
 import MobileNodeComposer from '@/components/canvas/MobileNodeComposer';
 import AppSidebar from '@/components/shell/AppSidebar';
 import NewNodeDock from '@/components/shell/NewNodeDock';
@@ -19,7 +18,6 @@ import NearbyOfferDialog from '@/components/canvas/NearbyOfferDialog';
 import SelectionOpMenu from '@/components/canvas/SelectionOpMenu';
 import MathsCreditDialog from '@/components/canvas/MathsCreditDialog';
 import OnboardingTour from '@/components/onboarding/OnboardingTour';
-import { NodedLiquidGlassProvider } from '@/lib/liquid-glass';
 import { useWorkspaces } from '@/hooks/useWorkspaces';
 import { useNearbyShare } from '@/hooks/useNearbyShare';
 import {
@@ -981,27 +979,36 @@ function CanvasReady({
     });
   };
 
-  const toolbar = (
-    <Toolbar
-      onClear={handleClear}
-      onOpenShare={() => setShareMenuOpen(true)}
-      onOpenSave={() => setSaveMenuOpen(true)}
-      onOpenTerminal={() => setTerminalOpen(true)}
-      onAutoOrganise={autoOrganise}
-      onOrganiseSelected={organiseSelected}
-      selectedCount={selectedNodeIds.length}
-      selectionArmed={selectionArmed}
-      onToggleSelectionArm={() => setSelectionArmed((armed) => !armed)}
-      zoom={zoom}
-      onRecenter={recenterView}
-      drawMode={drawMode}
-      onToggleDrawMode={() => setDrawMode((v) => !v)}
-      backgroundArt={normalizeBackgroundArt(active.backgroundArt)}
-      onBackgroundArtChange={(patch) =>
-        dispatch({ type: 'UPDATE_BACKGROUND_ART', patch })
-      }
-    />
-  );
+  const toolbarProps = {
+    onClear: handleClear,
+    onOpenShare: () => setShareMenuOpen(true),
+    onOpenSave: () => setSaveMenuOpen(true),
+    onOpenTerminal: () => setTerminalOpen(true),
+    onAutoOrganise: autoOrganise,
+    onOrganiseSelected: organiseSelected,
+    selectedCount: selectedNodeIds.length,
+    selectionArmed,
+    onToggleSelectionArm: () => setSelectionArmed((armed) => !armed),
+    zoom,
+    onRecenter: recenterView,
+    drawMode,
+    onToggleDrawMode: () => setDrawMode((v) => !v),
+    backgroundArt: normalizeBackgroundArt(active.backgroundArt),
+    onBackgroundArtChange: (patch) => dispatch({ type: 'UPDATE_BACKGROUND_ART', patch }),
+  };
+
+  const mobileChromeProps = {
+    onOpenSidebar: () => setMobileSidebarOpen(true),
+    ...toolbarProps,
+    onAddNodeCenter: () => {
+      openNodePicker({
+        source: 'toolbar',
+        sheet: true,
+        x: -nodeWidthForTitle('') / 2,
+        y: -TOP_BAR_HEIGHT / 2,
+      });
+    },
+  };
 
   const shell = (
     <div className={`nm-shell${!isDesktop && mobileSidebarOpen ? ' nm-shell--menu-open' : ''}`}>
@@ -1032,42 +1039,12 @@ function CanvasReady({
             onClick={() => setMobileSidebarOpen(false)}
           />
         ) : null}
-        {isDesktop ? (
-          <header className="nm-topbar">
-            <h1 className="nm-topbar__title">{active.name}</h1>
-            <span className="nm-topbar__meta">{Math.round(zoom * 100)}%</span>
-            {toolbar}
-          </header>
-        ) : (
-          <MobileChrome
-            onOpenSidebar={() => setMobileSidebarOpen(true)}
-            onClear={handleClear}
-            onOpenShare={() => setShareMenuOpen(true)}
-            onOpenSave={() => setSaveMenuOpen(true)}
-            onOpenTerminal={() => setTerminalOpen(true)}
-            onAutoOrganise={autoOrganise}
-            onOrganiseSelected={organiseSelected}
-            selectedCount={selectedNodeIds.length}
-            selectionArmed={selectionArmed}
-            onToggleSelectionArm={() => setSelectionArmed((armed) => !armed)}
-            zoom={zoom}
-            onRecenter={recenterView}
-            drawMode={drawMode}
-            onToggleDrawMode={() => setDrawMode((v) => !v)}
-            backgroundArt={normalizeBackgroundArt(active.backgroundArt)}
-            onBackgroundArtChange={(patch) =>
-              dispatch({ type: 'UPDATE_BACKGROUND_ART', patch })
-            }
-            onAddNodeCenter={() => {
-              openNodePicker({
-                source: 'toolbar',
-                sheet: true,
-                x: -nodeWidthForTitle('') / 2,
-                y: -TOP_BAR_HEIGHT / 2,
-              });
-            }}
-          />
-        )}
+        <AppChrome
+          workspaceName={active.name}
+          zoom={zoom}
+          toolbarProps={toolbarProps}
+          mobileProps={mobileChromeProps}
+        />
       <div className="nm-shell__stage">
       {drawMode ? (
         <DrawToolPill
@@ -1405,9 +1382,5 @@ function CanvasReady({
     </div>
   );
 
-  return !isDesktop ? (
-    <NodedLiquidGlassProvider>{shell}</NodedLiquidGlassProvider>
-  ) : (
-    shell
-  );
+  return shell;
 }

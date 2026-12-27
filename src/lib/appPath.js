@@ -1,4 +1,4 @@
-/** Pathname relative to Vite `base` (e.g. `/mockup1`, `/`). */
+/** Pathname relative to Vite `base` (e.g. `/`, `/dev/labs/edge-organise`). */
 export function getAppPath() {
   const base = String(import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   let path = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -10,29 +10,21 @@ export function getAppPath() {
   return path;
 }
 
-/** Match `/mockup1` … `/mockup8` → 1…8, else null. */
-export function matchMockupPath(path = getAppPath()) {
-  const m = /^\/mockup([1-8])$/.exec(path);
-  return m ? Number(m[1]) : null;
-}
-
-/** Match `/dev1` → 1. Mobile layout mockup (/dev2 is an organise experiment). */
-export function matchDevPath(path = getAppPath()) {
-  return path === '/dev1' ? 1 : null;
-}
-
 /**
- * Edge-aware organise experiments:
- * - `/dev`  → curve-fan (bend overlapping edges apart)
- * - `/dev2` → node-spread (move nodes to clear overlapping corridors)
+ * Developer workspace routes (not shipped in production).
+ * @returns {{ rest: string } | null}
  */
-export function matchDevOrganisePath(path = getAppPath()) {
-  if (path === '/dev') return 'curve-fan';
-  if (path === '/dev2') return 'node-spread';
+export function matchDevWorkspacePath(path = getAppPath()) {
+  if (path === '/dev' || path.startsWith('/dev/')) {
+    const rest = path === '/dev' ? '' : path.slice('/dev/'.length);
+    return { rest };
+  }
   return null;
 }
 
-/** @deprecated use matchDevOrganisePath */
-export function isDevOrganisePath(path = getAppPath()) {
-  return matchDevOrganisePath(path) != null;
+/** @param {string} rest - segment after /dev/ */
+export function devWorkspaceLabId(rest) {
+  if (!rest) return 'hub';
+  if (rest === 'labs/edge-organise' || rest.startsWith('labs/edge-organise/')) return 'edge-organise';
+  return rest.split('/')[0] || 'hub';
 }

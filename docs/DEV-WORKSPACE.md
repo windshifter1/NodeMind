@@ -12,7 +12,7 @@ Personal dashboard for **experiments only**. It does **not** ship in production 
 | URL | Page |
 |-----|------|
 | `/dev` | Hub listing labs (`devManifest.js`) |
-| `/dev/labs/edge-organise` | Compare production vs curve-fan vs node-spread organise |
+| `/dev/labs/edge-organise` | Compare legacy organise vs shipping edge-aware vs node-spread |
 
 ## Add a lab
 

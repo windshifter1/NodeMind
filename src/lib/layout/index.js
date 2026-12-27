@@ -210,6 +210,11 @@ export function autoOrganiseGraph(nodes, edges, orientation, settings, centre, g
       spreadSharedHubNeighbors(model, analysis, positions, orientation, layoutSettings, fixedIds, hubOpts);
     });
     resolveCollisions(model, allIds, positions, layoutSettings, fixedIds);
+    // Edge passes can shift the cluster after centroid alignment; restore prior centre
+    // so repeated auto-organise does not creep (notably upward on vertical flow).
+    if (!hasFixed) {
+      alignToPriorCentroid(model, allIds, positions);
+    }
   }
 
   const arranged = nodes.map((node) => ({ ...node, ...(positions.get(node.id) || {}) }));

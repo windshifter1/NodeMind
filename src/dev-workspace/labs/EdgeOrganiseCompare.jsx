@@ -12,7 +12,7 @@ import { DevBackLink, DevWorkspaceBanner } from '@/dev-workspace/DevWorkspaceLay
 import '@/dev-workspace/dev-workspace.css';
 
 export default function EdgeOrganiseCompare() {
-  const [modeId, setModeId] = useState('production');
+  const [modeId, setModeId] = useState('curve-fan');
   const mode = EDGE_ORGANISE_MODES[modeId];
 
   return (

@@ -119,8 +119,8 @@ export default function Canvas(props = {}) {
 }
 
 function CanvasReady({
-  edgeAwareLayout = false,
-  edgeAwareMode = null,
+  edgeAwareLayout = true,
+  edgeAwareMode = 'curve-fan',
   edgeCurveFan = false,
   smoothStrokes = false,
   workspaces,

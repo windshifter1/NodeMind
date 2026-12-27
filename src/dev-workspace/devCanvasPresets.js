@@ -8,8 +8,8 @@
 /** @type {Record<EdgeOrganiseModeId, { label: string, summary: string, canvasProps: object }>} */
 export const EDGE_ORGANISE_MODES = {
   production: {
-    label: 'Production',
-    summary: 'Default shipping behaviour: standard auto-organise and edge routing.',
+    label: 'Legacy',
+    summary: 'Pre–edge-aware auto-organise and classic edge routing (for comparison).',
     canvasProps: {
       edgeAwareLayout: false,
       edgeAwareMode: null,
@@ -17,12 +17,12 @@ export const EDGE_ORGANISE_MODES = {
     },
   },
   'curve-fan': {
-    label: 'Curve fan (was /dev)',
-    summary: 'Edge-aware layout with lateral curve fan so overlapping edge corridors bend apart.',
+    label: 'Shipping',
+    summary: 'Default edge-aware organise: spreads shared hubs and clears crossings (no lateral curve fan).',
     canvasProps: {
       edgeAwareLayout: true,
       edgeAwareMode: 'curve-fan',
-      edgeCurveFan: true,
+      edgeCurveFan: false,
     },
   },
   'node-spread': {

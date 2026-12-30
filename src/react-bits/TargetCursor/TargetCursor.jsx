@@ -1,7 +1,7 @@
 /**
  * Vendored from React Bits Target Cursor (DavidHDev/react-bits).
  * Source: https://reactbits.dev/animations/target-cursor
- * Local changes: center the lock while a node is edited, keep the lock following resize and canvas movement, and treat overlays as outside the canvas.
+ * Local changes: center the lock while a node is edited, recenter on the pointer when editing ends, keep the lock following resize and canvas movement, and treat overlays as outside the canvas.
  */
 'use client';
 
@@ -171,7 +171,11 @@ const TargetCursor = ({
       last = now;
 
     if (target && !target.isConnected) lockOn(null);
-    if (s.centered && !target && pointer.inside) lockOn(findTarget(pointer.x, pointer.y));
+    if (s.centered) {
+      if (!target && pointer.inside) lockOn(findTarget(pointer.x, pointer.y));
+    } else if (!s.paused && pointer.seen) {
+      lockOn(pointer.inside ? findTarget(pointer.x, pointer.y) : null);
+    }
     const rect = target ? target.getBoundingClientRect() : null;
     const locked = !!rect && (pointer.inside || s.centered);
     const frozen = !!s.paused && !s.centered;
@@ -359,6 +363,13 @@ const TargetCursor = ({
 
     const onPointerDown = event => {
       if (event.pointerType && event.pointerType !== 'mouse') return;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      const inside = insideScope(pointer.x, pointer.y, event.target);
+      if (inside !== pointer.inside) {
+        pointer.inside = inside;
+        hideCursor();
+      }
       if (settingsRef.current.paused && !settingsRef.current.centered) return;
       pointer.pressed = true;
       wake();

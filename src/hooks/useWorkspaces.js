@@ -26,6 +26,7 @@ import {
 } from '@/lib/substituteSlots';
 import { ensureGraphSlotCapacity } from '@/lib/graphSlots';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
+import { NODE_DEFAULT_FILL } from '@/lib/nodePalette';
 import { collectReferencedFileIds } from '@/lib/fileRefs';
 import { sweepOrphanBlobs } from '@/lib/mediaStore';
 import {
@@ -66,13 +67,15 @@ function newWorkspace({
   nodes,
   edges,
   nextZ,
-  terminal,
-  backgroundArt,
+    terminal,
+    backgroundArt,
+    originId,
+    activeLayer,
 } = {}) {
   return {
     id: uid('w'),
     name: name || 'Untitled',
-    colour: colour || '#6366f1',
+    colour: colour || NODE_DEFAULT_FILL,
     icon: icon || 'note',
     orientation: normalizeOrientation(orientation),
     layoutOnOrientationChange: normalizeLayoutOnOrientationChange(layoutOnOrientationChange),
@@ -82,6 +85,8 @@ function newWorkspace({
     nextZ: typeof nextZ === 'number' ? nextZ : 1,
     terminal: normalizeTerminal(terminal),
     backgroundArt: normalizeBackgroundArt(backgroundArt),
+    originId: typeof originId === 'string' && originId ? originId : null,
+    activeLayer: activeLayer === 'draw' ? 'draw' : 'nodes',
   };
 }
 
@@ -96,6 +101,8 @@ export function normalizeDocument(raw) {
       ...migrateWorkspaceNodeIds(ws),
       terminal: normalizeTerminal(ws.terminal),
       backgroundArt: normalizeBackgroundArt(ws.backgroundArt),
+      originId: typeof ws.originId === 'string' && ws.originId ? ws.originId : null,
+      activeLayer: ws.activeLayer === 'draw' ? 'draw' : 'nodes',
     }));
     const activeId = workspaces.some((w) => w.id === raw.activeId)
       ? raw.activeId
@@ -135,6 +142,8 @@ function reducer(state, action) {
         nextZ: action.workspace?.nextZ,
         terminal: action.workspace?.terminal,
         backgroundArt: action.workspace?.backgroundArt,
+        originId: action.workspace?.originId,
+        activeLayer: action.workspace?.activeLayer,
       });
       if (action.workspace?.id) ws.id = action.workspace.id;
       const workspaces = action.prepend ? [ws, ...state.workspaces] : [...state.workspaces, ws];
@@ -157,6 +166,8 @@ function reducer(state, action) {
               nextZ: raw.nextZ,
               terminal: raw.terminal,
               backgroundArt: raw.backgroundArt,
+              originId: raw.originId,
+              activeLayer: raw.activeLayer,
             })
           )
         );
@@ -244,7 +255,7 @@ function reducer(state, action) {
               y: action.y,
               ...fieldsForKind(action.kind),
               ...(action.mode ? { mode: action.mode } : {}),
-              color: '#6366f1',
+              color: NODE_DEFAULT_FILL,
               collapsed: false,
               pinned: false,
               parentId: action.parentId || null,
@@ -280,7 +291,7 @@ function reducer(state, action) {
           ...fieldsForKind(action.kind),
           ...(action.mode ? { mode: action.mode } : {}),
           ...(action.fields || {}),
-          color: '#6366f1',
+          color: NODE_DEFAULT_FILL,
           collapsed: false,
           pinned: false,
           parentId: action.fromNode || null,
@@ -336,6 +347,7 @@ function reducer(state, action) {
         ...w,
         nodes: w.nodes.filter((n) => n.id !== action.id),
         edges: w.edges.filter((e) => e.fromNode !== action.id && e.toNode !== action.id),
+        originId: w.originId === action.id ? null : w.originId,
       }));
     case 'DELETE_NODES': {
       const ids = new Set(action.ids || []);
@@ -344,6 +356,7 @@ function reducer(state, action) {
         ...w,
         nodes: w.nodes.filter((n) => !ids.has(n.id)),
         edges: w.edges.filter((e) => !ids.has(e.fromNode) && !ids.has(e.toNode)),
+        originId: ids.has(w.originId) ? null : w.originId,
       }));
     }
     case 'BRING_TO_FRONT':

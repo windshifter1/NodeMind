@@ -31,6 +31,7 @@ import {
   normalizeGraphExprs,
   parseGraphSlotId,
 } from './graphSlots.js';
+import { clampNodeHeight, clampNodeWidth, optionalNodeSize } from './nodePalette.js';
 
 /** Graph full-view body: dynamic slots block + fixed plot panel. */
 function estimateGraphFullBodyHeight(node) {
@@ -152,6 +153,9 @@ export function nodeWidthForTitle(title) {
 }
 
 export function nodeHeightForLayout(nodeOrTitle = '') {
+  if (typeof nodeOrTitle === 'object' && nodeOrTitle.kind === 'reroute') {
+    return 28;
+  }
   if (typeof nodeOrTitle === 'object' && isNodeBodyCollapsed(nodeOrTitle)) {
     return TOP_BAR_HEIGHT;
   }
@@ -179,6 +183,10 @@ export function nodeHeightForLayout(nodeOrTitle = '') {
 }
 
 export function nodeSizeForLayout(nodeOrTitle = '') {
+  const storedW =
+    typeof nodeOrTitle === 'object' ? optionalNodeSize(nodeOrTitle.width) : null;
+  const storedH =
+    typeof nodeOrTitle === 'object' ? optionalNodeSize(nodeOrTitle.height) : null;
   if (typeof nodeOrTitle === 'object' && nodeOrTitle?.id && typeof document !== 'undefined') {
     const el = document.querySelector(`[data-note-node="${nodeOrTitle.id}"]`);
     if (el) {
@@ -187,17 +195,20 @@ export function nodeSizeForLayout(nodeOrTitle = '') {
       if (width > 0 && height > 0) return { width, height };
     }
   }
+  if (typeof nodeOrTitle === 'object' && nodeOrTitle.kind === 'reroute') {
+    return { width: 28, height: 28 };
+  }
   const title =
     typeof nodeOrTitle === 'object' ? displayNodeTitle(nodeOrTitle) : nodeOrTitle;
-  let width = nodeWidthForTitle(title);
-  if (typeof nodeOrTitle === 'object' && isMathNode(nodeOrTitle)) {
+  let width = storedW ? clampNodeWidth(storedW) : nodeWidthForTitle(title);
+  if (!storedW && typeof nodeOrTitle === 'object' && isMathNode(nodeOrTitle)) {
     width = isGraphNode(nodeOrTitle)
       ? MATH_NODE_MAX_WIDTH
       : Math.max(width, MATH_NODE_MIN_WIDTH);
   }
   return {
     width,
-    height: nodeHeightForLayout(nodeOrTitle),
+    height: storedH ? clampNodeHeight(storedH) : nodeHeightForLayout(nodeOrTitle),
   };
 }
 

@@ -1,6 +1,8 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import NoteNode from './NoteNode';
 import NodeTypeMenu from './NodeTypeMenu';
+import ShapeGridBackground from './ShapeGridBackground';
+import OriginFlags from './OriginFlags';
 import { consumeNodePickerOpenSuppressed } from '@/lib/nodePickerGesture';
 import BinIcon from './BinIcon';
 import BackgroundDrawLayer from './BackgroundDrawLayer';
@@ -24,6 +26,8 @@ import { graphPlotSeriesBySlot } from '@/lib/graphSlots';
 import useSpacePan from '@/hooks/useSpacePan';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
 import { isDesktopPlatform } from '@/lib/onboarding';
+import { clampNodeHeight, clampNodeWidth } from '@/lib/nodePalette';
+import { nodeMatchesSearch, parseSearchQuery } from '@/lib/nodeTags';
 
 function clampZoom(z) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -82,12 +86,21 @@ export default function CanvasBoard({
   onBinVisibleChange,
   mobileComposerNodeId = null,
   onRequestMobileComposer,
+  onCanvasContextMenu,
+  searchQuery = '',
+  originId = null,
+  onMaximizeNode,
 }) {
   const graphOrientation = normalizeOrientation(orientation);
   const edgeDisplay = edgeCurveFan
     ? planEdgeDisplayOffsets(edges, graphOrientation, nodes)
     : { offsets: new Map() };
   const [layoutEpoch, setLayoutEpoch] = useState(0);
+  const [resizing, setResizing] = useState(null);
+  const resizingRef = useRef(null);
+  const edgeIdsRef = useRef(new Set());
+  const [freshEdgeIds, setFreshEdgeIds] = useState(() => new Set());
+  const parsedSearch = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
   const [isDesktop, setIsDesktop] = useState(() => isDesktopPlatform());
   const boardRef = useRef(null);
   const pointers = useRef(new Map());
@@ -811,10 +824,21 @@ export default function CanvasBoard({
     if (pointers.current.size === 0) cancelCanvasInteraction();
   };
 
-  const onContextMenu = () => {
-    // Right-click no longer pans — allow context menus / future features.
+  const onContextMenu = (e) => {
+    e.preventDefault();
     armPostContextMenuSuppression();
     cancelCanvasInteraction();
+    if (drawMode) return;
+    const rect = boardRef.current?.getBoundingClientRect();
+    const world = screenToWorld(e.clientX, e.clientY);
+    onCanvasContextMenu?.({
+      clientX: e.clientX,
+      clientY: e.clientY,
+      worldX: world.x,
+      worldY: world.y,
+      localX: e.clientX - (rect?.left || 0),
+      localY: e.clientY - (rect?.top || 0),
+    });
   };
 
   // --- Wheel zoom (non-passive) ---
@@ -946,12 +970,86 @@ export default function CanvasBoard({
     [nodes, onBringToFront, onPickerClose, onSelectionChange, isSpacePanArmed]
   );
 
-  const armNodeDrag = useCallback(
-    (nodeId, e, onRelease) => {
-      startNodeDrag(nodeId, e, { armed: true, onRelease });
+  const startNodeResize = useCallback(
+    (nodeId, e) => {
+      if (e.button !== 0 && e.button !== -1) return;
+      e.preventDefault();
+      const node = nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      const el = boardRef.current?.querySelector(`[data-note-node="${nodeId}"]`);
+      const startW = el?.offsetWidth || 180;
+      const startH = el?.offsetHeight || 120;
+      try {
+        e.currentTarget?.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      const session = {
+        nodeId,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startW,
+        startH,
+      };
+      resizingRef.current = session;
+      setResizing(session);
+      onBringToFront?.(nodeId);
     },
-    [startNodeDrag]
+    [nodes, onBringToFront]
   );
+
+  useEffect(() => {
+    if (!resizing) return undefined;
+    const onMove = (e) => {
+      const session = resizingRef.current;
+      if (!session) return;
+      if (session.pointerId != null && e.pointerId !== session.pointerId) return;
+      const dw = (e.clientX - session.startX) / zoomRef.current;
+      const dh = (e.clientY - session.startY) / zoomRef.current;
+      const width = clampNodeWidth(session.startW + dw);
+      const height = clampNodeHeight(session.startH + dh);
+      const el = boardRef.current?.querySelector(`[data-note-node="${session.nodeId}"]`);
+      if (el) {
+        el.style.width = `${width}px`;
+        el.style.height = `${height}px`;
+      }
+      session.nextW = width;
+      session.nextH = height;
+    };
+    const onUp = () => {
+      const session = resizingRef.current;
+      if (session?.nextW && session?.nextH) {
+        onUpdateNode(session.nodeId, { width: session.nextW, height: session.nextH });
+        notifyLayoutChange();
+      }
+      resizingRef.current = null;
+      setResizing(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [resizing, onUpdateNode, notifyLayoutChange]);
+
+  useEffect(() => {
+    const next = new Set(edges.map((edge) => edge.id));
+    const fresh = new Set();
+    next.forEach((id) => {
+      if (!edgeIdsRef.current.has(id) && edgeIdsRef.current.size) fresh.add(id);
+    });
+    edgeIdsRef.current = next;
+    if (fresh.size) {
+      setFreshEdgeIds(fresh);
+      const t = window.setTimeout(() => setFreshEdgeIds(new Set()), 700);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [edges]);
 
   const cancelNodeDrag = useCallback(() => {
     const { ids } = dragVisual.current;
@@ -1309,18 +1407,8 @@ export default function CanvasBoard({
         })()
       : null) ||
     (marqueeRect ? 'crosshair' : panState.current.panning ? 'grabbing' : 'grab');
-  const dotSize = `${24 * zoom}px ${24 * zoom}px`;
   const boardBackground = {
     backgroundColor: 'var(--nm-canvas)',
-    backgroundImage: [
-      // Black / grey wash only — no accent hues.
-      'radial-gradient(1200px 700px at 50% -10%, var(--nm-canvas-glow-a), transparent 60%)',
-      'radial-gradient(900px 600px at 100% 100%, var(--nm-canvas-glow-b), transparent 55%)',
-      'radial-gradient(800px 500px at 0% 80%, var(--nm-canvas-glow-c), transparent 50%)',
-      'radial-gradient(circle, var(--nm-canvas-dot) 1px, transparent 1px)',
-    ].join(', '),
-    backgroundSize: `auto, auto, auto, ${dotSize}`,
-    backgroundPosition: `0 0, 0 0, 0 0, ${pan.x}px ${pan.y}px`,
   };
 
   return (
@@ -1343,6 +1431,23 @@ export default function CanvasBoard({
         ...boardBackground,
       }}
     >
+      <ShapeGridBackground pan={pan} zoom={zoom} paused={drawMode} />
+      <OriginFlags
+        nodes={nodes}
+        originId={originId}
+        pan={pan}
+        zoom={zoom}
+        viewport={vp}
+        onPanTo={(id) => {
+          const node = nodes.find((n) => n.id === id);
+          if (!node) return;
+          const size = nodeSizeForLayout(node);
+          setPan({
+            x: vp.w / 2 - (node.x + size.width / 2) * zoom,
+            y: vp.h / 2 - (node.y + size.height / 2) * zoom,
+          });
+        }}
+      />
       <BackgroundDrawLayer
         art={backgroundArt}
         onChange={(next) => onBackgroundArtChange?.(next)}
@@ -1383,9 +1488,28 @@ export default function CanvasBoard({
           }
           const lateral = edgeCurveFan ? edgeDisplay.offsets.get(edge.id) || 0 : 0;
           const d = edgePath(out, inp, false, lateral);
+          const drawing = freshEdgeIds.has(edge.id);
+          const reduceMotion =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
           return (
             <g key={edge.id}>
-              <path data-edge-id={edge.id} d={d} fill="none" stroke="var(--nm-edge)" strokeWidth={2.5} strokeLinecap="round" />
+              <path
+                data-edge-id={edge.id}
+                d={d}
+                fill="none"
+                stroke="var(--nm-edge)"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                pathLength={drawing && !reduceMotion ? 1 : undefined}
+                strokeDasharray={drawing && !reduceMotion ? 1 : undefined}
+                strokeDashoffset={drawing && !reduceMotion ? 1 : undefined}
+                style={
+                  drawing && !reduceMotion
+                    ? { animation: 'nm-edge-draw 560ms ease forwards' }
+                    : undefined
+                }
+              />
               <path
                 data-edge-hit
                 data-edge-id={edge.id}
@@ -1415,7 +1539,7 @@ export default function CanvasBoard({
               <path
                 d={edgePath(from, { x: toX, y: toY }, source.fromType === 'input')}
                 fill="none"
-                stroke="#818cf8"
+                stroke="var(--nm-edge-pending)"
                 strokeWidth={2.5}
                 strokeDasharray="6 6"
                 strokeLinecap="round"
@@ -1430,7 +1554,7 @@ export default function CanvasBoard({
             <path
               d={bezierPath(from.x, from.y, toX, toY, source.fromType === 'input', graphOrientation)}
               fill="none"
-              stroke="#818cf8"
+              stroke="var(--nm-edge-pending)"
               strokeWidth={2.5}
               strokeDasharray="6 6"
               strokeLinecap="round"
@@ -1475,14 +1599,16 @@ export default function CanvasBoard({
             liquidSpawn={Boolean(spawnNodeIds?.has?.(node.id))}
             selected={selectedSet.has(node.id)}
             ghost={overBin && draggingSet?.has(node.id)}
+            dimmed={!nodeMatchesSearch(node, parsedSearch)}
             mathResult={mathResults?.get?.(node.id) || null}
             dataResult={dataResults?.get?.(node.id) || null}
             hasInboundNumber={Boolean(unitInboundNumberIds?.has?.(node.id))}
             onUpdate={(patch) => onUpdateNode(node.id, patch)}
             onSelectNode={selectNode}
-            onArmNodeDrag={armNodeDrag}
             onCancelNodeDrag={cancelNodeDrag}
             onStartNodeDrag={startNodeDrag}
+            onStartNodeResize={startNodeResize}
+            onMaximize={onMaximizeNode}
             onStartConnect={startConnect}
             onOpenEdit={onOpenEdit}
             onRequestMobileComposer={onRequestMobileComposer}
@@ -1500,20 +1626,6 @@ export default function CanvasBoard({
             edges={edges}
           />
         ))}
-        {!nodePicker?.fixed && !nodePicker?.sheet && (
-          <NodeTypeMenu
-            key={nodePicker ? `${nodePicker.source}-${nodePicker.worldX}-${nodePicker.worldY}` : 'closed'}
-            open={!!nodePicker}
-            x={nodePicker?.worldX ?? 0}
-            y={nodePicker?.worldY ?? 0}
-            onClose={onPickerClose}
-            onSelect={onPickerSelect}
-            allowedMathKinds={nodePicker?.allowedMathKinds ?? null}
-            initialCategory={nodePicker?.initialCategory ?? 'text'}
-            hideValueSources={!!nodePicker?.hideValueSources}
-            valuesOnly={!!nodePicker?.valuesOnly}
-          />
-        )}
       </div>
 
       {nodePicker?.sheet && (
@@ -1530,7 +1642,7 @@ export default function CanvasBoard({
         />
       )}
 
-      {nodePicker?.fixed && !nodePicker?.sheet && (
+      {nodePicker && !nodePicker.sheet && (
         <NodeTypeMenu
           key={`fixed-${nodePicker.source}-${nodePicker.clientX}-${nodePicker.clientY}`}
           open

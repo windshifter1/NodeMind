@@ -60,6 +60,7 @@ export default function SettingsDialog({
   onImportBackup,
   deviceName = '',
   onDeviceNameChange,
+  onOpenVault,
 }) {
   const [section, setSection] = useState('style');
   const [navQuery, setNavQuery] = useState('');
@@ -256,6 +257,21 @@ export default function SettingsDialog({
                 {persistStatus.lastError}
               </p>
             ) : null}
+
+            <SettingsSection title="Vault">
+              <SettingsRow
+                label="Open vault folder"
+                description="Desktop Chromium can keep write access across reloads. Other browsers use zip import/export and IndexedDB."
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenVault?.()}
+                  className="nm-settings-segmented__btn"
+                >
+                  Open folder
+                </button>
+              </SettingsRow>
+            </SettingsSection>
 
             <SettingsSection title="Backup">
               <SettingsRow label="Export" description="Zip of canvases and loaded files.">

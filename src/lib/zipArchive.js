@@ -129,6 +129,14 @@ export async function createZipBlob(entries = []) {
   return new Blob([concatBytes([...locals, centralBytes, end])], { type: 'application/zip' });
 }
 
+async function inflateRaw(bytes) {
+  if (typeof DecompressionStream === 'function') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  throw new Error('This environment cannot inflate compressed zip entries');
+}
+
 function findEndOfCentralDirectory(bytes) {
   // EOCD is at least 22 bytes; comment can make it longer. Scan from end.
   const min = 22;
@@ -187,9 +195,11 @@ export async function readZipEntries(input) {
     const localNameLen = view.getUint16(localOffset + 26, true);
     const localExtraLen = view.getUint16(localOffset + 28, true);
     const dataStart = localOffset + 30 + localNameLen + localExtraLen;
-    const data = bytes.subarray(dataStart, dataStart + compressedSize);
-
-    if (compression !== 0) {
+    const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+    let data = compressed;
+    if (compression === 8) {
+      data = await inflateRaw(compressed);
+    } else if (compression !== 0) {
       throw new Error(`Unsupported zip compression in ${name}`);
     }
     out.set(name, data);

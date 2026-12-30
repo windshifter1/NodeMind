@@ -16,6 +16,7 @@ One import surface for Noded chrome: **`import { ToolbarButton, IconButton, Bott
 | `CanvasSearchField` | Push sidebar canvas search |
 | `DialogFrame`, `DialogBody`, … | Settings and dialog panels |
 | `useLayoutMode` | `'wide' \| 'narrow'` in `AppChrome` |
+| `LayerSwitcher` | Nodes / Draw segmented control on the canvas |
 
 Implementation files live under `src/ui/components/`. Dialog markup source: `DialogChrome.jsx`.
 

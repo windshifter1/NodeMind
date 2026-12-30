@@ -31,6 +31,7 @@ useWorkspaces.js  → all canvas data + localStorage / IndexedDB persistence
 | [`src/ui/`](../src/ui/) | **UnifiedUI** — import chrome primitives from `@/ui`. |
 | [`src/dev-workspace/`](../src/dev-workspace/) | **Not shipped** — `/dev` hub and labs. |
 | [`src/lib/`](../src/lib/) | Layout engine, math, theme, persistence helpers. |
+| [`src/lib/vault/`](../src/lib/vault/) | Markdown vault: YAML frontmatter, FSA folder, IndexedDB mirror, zip export. |
 | [`src/hooks/`](../src/hooks/) | Shared React hooks (`useWorkspaces`, etc.). |
 | [`docs/`](./) | Human docs (this file, philosophy, versioning). |
 
@@ -49,6 +50,8 @@ useWorkspaces.js  → all canvas data + localStorage / IndexedDB persistence
 | Change toolbar / top bar | [`AppChrome.jsx`](../src/components/shell/AppChrome.jsx), [`Toolbar.jsx`](../src/components/canvas/Toolbar.jsx) |
 | Add a dialog | [`SettingsChrome.jsx`](../src/components/settings/SettingsChrome.jsx) or `@/ui` |
 | Change auto-layout | [`src/lib/layout/`](../src/lib/layout/) |
+| Vault / Markdown notes | [`src/lib/vault/`](../src/lib/vault/), [`markdownNote.js`](../src/lib/markdownNote.js) |
+| Canvas layers / search | [`LayerSwitcher.jsx`](../src/ui/components/LayerSwitcher.jsx), [`Canvas.jsx`](../src/pages/Canvas.jsx) |
 | Add a dev experiment | [`devManifest.js`](../src/dev-workspace/devManifest.js) |
 | Version / build number | [`version.json`](../version.json) via `node scripts/version.mjs` |
 

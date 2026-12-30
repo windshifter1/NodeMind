@@ -8,6 +8,7 @@ import {
   Home,
   SquareDashed,
   Paintbrush,
+  Search,
 } from 'lucide-react';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { useTutorialHighlight } from '@/hooks/useTutorialHighlight';
@@ -183,6 +184,7 @@ export default function Toolbar({
   onBackgroundArtChange,
   onOpenShare,
   onOpenSave,
+  onOpenSearch,
 }) {
   const canOrganiseSelected = selectedCount >= 2;
   const [showMobileSelection, setShowMobileSelection] = useState(false);
@@ -232,7 +234,7 @@ export default function Toolbar({
             <Home size={16} />
           </ToolbarButton>
         </span>
-        {showMobileSelection && (
+        {!drawMode && showMobileSelection && (
           <span data-onboarding="toolbar-selection" className="inline-flex shrink-0">
             <ToolbarButton
               data-selection-arm-button
@@ -248,30 +250,37 @@ export default function Toolbar({
             </ToolbarButton>
           </span>
         )}
-        <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-nm-divider sm:mx-1 sm:block" />
-        <ToolbarGroup
-          icon={Wrench}
-          title="Tools"
-          dataOnboarding="toolbar-tools"
-          options={[
-            {
-              label: 'Auto Organise All',
-              icon: AutoOrganiseAllIcon,
-              action: onAutoOrganise,
-              tutorialEvent: 'toolbar.organise.all',
-            },
-            {
-              label: 'Auto Organise Selected',
-              icon: AutoOrganiseSelectedIcon,
-              action: onOrganiseSelected,
-              disabled: !canOrganiseSelected,
-              title: canOrganiseSelected
-                ? 'Auto Organise Selected'
-                : 'Select two or more nodes to organise',
-              tutorialEvent: 'toolbar.organise.selected',
-            },
-          ]}
-        />
+        {!drawMode ? (
+          <>
+            <ToolbarButton onClick={() => onOpenSearch?.()} title="Search nodes" className="shrink-0">
+              <Search size={16} strokeWidth={1.75} />
+            </ToolbarButton>
+            <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-nm-divider sm:mx-1 sm:block" />
+            <ToolbarGroup
+              icon={Wrench}
+              title="Tools"
+              dataOnboarding="toolbar-tools"
+              options={[
+                {
+                  label: 'Auto Organise All',
+                  icon: AutoOrganiseAllIcon,
+                  action: onAutoOrganise,
+                  tutorialEvent: 'toolbar.organise.all',
+                },
+                {
+                  label: 'Auto Organise Selected',
+                  icon: AutoOrganiseSelectedIcon,
+                  action: onOrganiseSelected,
+                  disabled: !canOrganiseSelected,
+                  title: canOrganiseSelected
+                    ? 'Auto Organise Selected'
+                    : 'Select two or more nodes to organise',
+                  tutorialEvent: 'toolbar.organise.selected',
+                },
+              ]}
+            />
+          </>
+        ) : null}
         <ToolbarButton onClick={onOpenTerminal} title="Terminal">
           <Terminal size={16} />
         </ToolbarButton>

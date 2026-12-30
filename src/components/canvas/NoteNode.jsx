@@ -1,5 +1,19 @@
 import React, { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react';
-import { ChevronDown, ChevronUp, Minus, Pin, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Grip, Maximize2, Minus, Pin, SlidersHorizontal, X } from 'lucide-react';
+import {
+  clampNodeHeight,
+  clampNodeWidth,
+  nodeChromeShades,
+  nodeFillColor,
+  optionalNodeSize,
+} from '@/lib/nodePalette';
+import {
+  ensureNoteMarkdown,
+  renderNoteMarkdown,
+  splitNoteMarkdown,
+  syncTitleIntoMarkdown,
+} from '@/lib/markdownNote';
+import { isRerouteNode } from '@/lib/nodeTypes';
 import {
   MATH_NODE_MAX_WIDTH,
   MATH_NODE_MIN_WIDTH,
@@ -163,9 +177,9 @@ export default function NoteNode({
   dataResult = null,
   onUpdate,
   onSelectNode,
-  onArmNodeDrag,
   onCancelNodeDrag,
   onStartNodeDrag,
+  onStartNodeResize,
   onStartConnect,
   onOpenEdit,
   onRequestMobileComposer,
@@ -178,6 +192,8 @@ export default function NoteNode({
   zoom = 1,
   edges = [],
   hasInboundNumber = false,
+  dimmed = false,
+  onMaximize,
 }) {
   const mathView = isMathNode(node) ? getMathView(node) : null;
   const bodyCollapsed = isNodeBodyCollapsed(node);
@@ -209,17 +225,23 @@ export default function NoteNode({
     setMathPreviewWidth((prev) => (prev === next ? prev : next));
   }, []);
 
+  const storedWidth = optionalNodeSize(node.width);
+  const storedHeight = optionalNodeSize(node.height);
   const nodeWidth = useMemo(() => {
+    if (storedWidth) return clampNodeWidth(storedWidth);
+    if (isRerouteNode(node)) return 28;
     const titleWidth = nodeWidthForTitle(editingTitle ? titleDraft : displayNodeTitle(node));
     if (!isMathNode(node) || bodyCollapsed) return titleWidth;
-    // Graph nodes are fixed at the 2× Math width.
     if (isGraphNode(node)) return MATH_NODE_MAX_WIDTH;
     const needed = mathPreviewWidth > 0 ? mathPreviewWidth + MATH_NODE_PREVIEW_PAD_X : 0;
     return Math.min(
       MATH_NODE_MAX_WIDTH,
       Math.max(MATH_NODE_MIN_WIDTH, titleWidth, needed)
     );
-  }, [editingTitle, titleDraft, node, mathPreviewWidth, bodyCollapsed]);
+  }, [editingTitle, titleDraft, node, mathPreviewWidth, bodyCollapsed, storedWidth]);
+  const fill = nodeFillColor(node);
+  const shades = nodeChromeShades(fill);
+  const noteParts = isNoteNode(node) ? splitNoteMarkdown(node.content, displayNodeTitle(node)) : null;
 
   useLayoutEffect(() => {
     if (!isGraphNode(node) || mathView !== MATH_VIEW.FULL || !bodySlots.length) {
@@ -269,7 +291,7 @@ export default function NoteNode({
 
   const autoResize = () => {
     const ta = textareaRef.current;
-    if (ta && !bodyCollapsed) {
+    if (ta && !bodyCollapsed && !storedHeight) {
       ta.style.height = 'auto';
       ta.style.height = Math.max(64, ta.scrollHeight) + 'px';
     }
@@ -303,7 +325,11 @@ export default function NoteNode({
     if (!editingTitle) return;
     const next = titleDraft.trim();
     setEditingTitle(false);
-    if (next !== (node.title || '').trim()) onUpdate({ title: next });
+    if (next !== (node.title || '').trim()) {
+      const patch = { title: next };
+      if (isNoteNode(node)) patch.content = syncTitleIntoMarkdown(node.content, next);
+      onUpdate(patch);
+    }
     emitTutorial('node.rename');
   };
 
@@ -321,40 +347,33 @@ export default function NoteNode({
   const handleTitlePointerDown = (e) => {
     if (editingTitle) return;
     e.stopPropagation();
-    onArmNodeDrag?.(node.id, e, (ev) => {
-      if (onRequestMobileComposer) {
-        const now = Date.now();
-        const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
-        if (selected || quickSecondTap) {
-          lastTitleTapRef.current = 0;
-          beginTitleEdit();
-          return;
-        }
-        lastTitleTapRef.current = now;
-        onSelectNode?.(node.id, ev);
-        return;
-      }
+    onCancelNodeDrag?.();
+    if (onRequestMobileComposer) {
       const now = Date.now();
-      if (now - lastTitleTapRef.current < DOUBLE_TAP_MS) {
+      const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
+      if (selected || quickSecondTap) {
         lastTitleTapRef.current = 0;
         beginTitleEdit();
         return;
       }
       lastTitleTapRef.current = now;
-      onSelectNode?.(node.id, ev);
-    });
+      onSelectNode?.(node.id, e);
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTitleTapRef.current < DOUBLE_TAP_MS) {
+      lastTitleTapRef.current = 0;
+      beginTitleEdit();
+      return;
+    }
+    lastTitleTapRef.current = now;
+    onSelectNode?.(node.id, e);
   };
 
   const handleTitleDoubleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
     beginTitleEdit();
-  };
-
-  const startDrag = (e) => {
-    if (editingTitle) return;
-    e.stopPropagation();
-    onStartNodeDrag(node.id, e);
   };
 
   const nodeRadius = 'var(--nm-radius-node, 1.1rem)';
@@ -369,14 +388,17 @@ export default function NoteNode({
         left: node.x,
         top: node.y,
         width: nodeWidth,
+        height: storedHeight ? clampNodeHeight(storedHeight) : undefined,
+        overflow: 'visible',
         zIndex: node.z,
-        '--nm-node-accent': node.color,
+        '--nm-node-accent': fill,
         borderWidth: borderW,
         borderStyle: 'solid',
-        borderColor: selected ? 'var(--nm-accent)' : 'var(--nm-border)',
-        backgroundColor: 'var(--nm-node-bg)',
-        borderRadius: nodeRadius,
-        opacity: ghost ? 0.3 : 1,
+        borderColor: selected ? 'var(--nm-accent)' : shades.border,
+        backgroundColor: fill,
+        borderRadius: isRerouteNode(node) ? 999 : nodeRadius,
+        opacity: ghost || dimmed ? 0.28 : 1,
+        pointerEvents: dimmed ? 'none' : undefined,
         boxShadow: selected ? selectionGlow() : 'var(--nm-node-shadow)',
         backdropFilter: 'var(--nm-node-blur)',
         WebkitBackdropFilter: 'var(--nm-node-blur)',
@@ -389,7 +411,7 @@ export default function NoteNode({
           <Socket
             key={slot.id}
             type="input"
-            color={node.color}
+            color={shades.socket}
             nodeId={node.id}
             pending={pending}
             orientation={orientation}
@@ -407,22 +429,24 @@ export default function NoteNode({
       ) : (
         <Socket
           type="input"
-          color={node.color}
+          color={shades.socket}
           nodeId={node.id}
           pending={pending}
           orientation={orientation}
           onStartConnect={onStartConnect}
           inputBlocked={inputBlocked}
+          top={isRerouteNode(node) ? 14 : null}
         />
       )}
 
       <Socket
         type="output"
-        color={node.color}
+        color={shades.socket}
         nodeId={node.id}
         pending={pending}
         orientation={orientation}
         onStartConnect={onStartConnect}
+        top={isRerouteNode(node) ? 14 : null}
       />
 
       {socketHint?.message && (
@@ -446,14 +470,15 @@ export default function NoteNode({
         </div>
       )}
 
+      {!isRerouteNode(node) ? (
       <div
         data-node-bar
         className="relative flex items-center gap-1 px-2"
         style={{
           height: TOP_BAR_HEIGHT,
-          cursor: editingTitle ? 'text' : 'grab',
-          backgroundColor: 'var(--nm-header)',
-          boxShadow: `inset 3px 0 0 ${node.color}`,
+          cursor: editingTitle ? 'text' : 'default',
+          backgroundColor: 'transparent',
+          boxShadow: `inset 3px 0 0 ${shades.socket}`,
           borderBottom: bodyCollapsed ? 'none' : '1px solid var(--nm-border)',
           // Match the card radius so the bar doesn’t square-poke rounded corners.
           borderTopLeftRadius: 'inherit',
@@ -461,7 +486,6 @@ export default function NoteNode({
           borderBottomLeftRadius: bodyCollapsed ? 'inherit' : 0,
           borderBottomRightRadius: bodyCollapsed ? 'inherit' : 0,
         }}
-        onPointerDown={startDrag}
       >
         <button
           type="button"
@@ -473,7 +497,7 @@ export default function NoteNode({
             }
             onUpdate({ collapsed: !node.collapsed });
           }}
-          className={`relative z-[21] p-1 rounded-md active:scale-95 transition ${darkNodes ? 'text-zinc-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/10'}`}
+          className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
           title={
             isMathNode(node)
               ? `View: ${mathViewLabel(mathView)} — click for ${mathViewLabel(
@@ -533,11 +557,13 @@ export default function NoteNode({
                 e.stopPropagation();
                 cancelTitleEdit();
               }}
-              className={`relative z-[21] p-1 rounded-md active:scale-95 transition ${darkNodes ? 'text-zinc-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/10'}`}
+              className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
             >
               <X size={14} />
             </button>
           </>
+        ) : isNoteNode(node) ? (
+          <span className="min-w-0 flex-1" aria-hidden="true" />
         ) : (
           <span
             className="flex-1 truncate px-1 text-sm font-medium text-nm-text"
@@ -550,7 +576,7 @@ export default function NoteNode({
 
         {node.pinned && (
           <span
-            className={`relative z-[21] p-1 ${darkNodes ? 'text-zinc-400' : 'text-slate-500'}`}
+            className="relative z-[21] p-1 text-nm-text-muted"
             title="Position pinned"
           >
             <Pin size={14} />
@@ -563,13 +589,14 @@ export default function NoteNode({
           onClick={() => {
             onOpenEdit(node.id);
           }}
-          className={`relative z-[21] p-1 rounded-md active:scale-95 transition ${darkNodes ? 'text-zinc-300 hover:bg-white/10' : 'text-slate-600 hover:bg-black/10'}`}
+          className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
           title="Edit colour & pin"
         >
           <SlidersHorizontal size={14} strokeWidth={1.75} />
         </button>
 
       </div>
+      ) : null}
 
       {!bodyCollapsed && isMathNode(node) && !isUnitConvertNode(node) && !isGeometryNode(node) && (
         <MathNodeBody
@@ -642,9 +669,18 @@ export default function NoteNode({
         />
       )}
 
-      {!bodyCollapsed && isNoteNode(node) && (
+      {isRerouteNode(node) ? (
+        <div className="flex h-7 w-7 items-center justify-center" aria-hidden="true" />
+      ) : null}
+
+      {!bodyCollapsed && isNoteNode(node) && !isRerouteNode(node) && (
         <div
-          className={`relative select-text${onRequestMobileComposer ? ' cursor-text' : ''}`}
+          className={`relative select-text px-3 pb-8 pt-2${onRequestMobileComposer ? ' cursor-text' : ''}`}
+          style={
+            storedHeight
+              ? { height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT), overflow: 'auto' }
+              : undefined
+          }
           onPointerDown={(e) => {
             if (e.button !== 0 && e.button !== -1) return;
             if (mobileComposerActive) return;
@@ -659,25 +695,90 @@ export default function NoteNode({
             requestAnimationFrame(() => textareaRef.current?.focus());
           }}
         >
-          <textarea
-            ref={textareaRef}
-            value={node.content}
-            onChange={(e) => onUpdate({ content: e.target.value })}
-            onInput={autoResize}
-            readOnly={Boolean(onRequestMobileComposer)}
-            tabIndex={onRequestMobileComposer ? -1 : undefined}
-            aria-hidden={onRequestMobileComposer ? true : undefined}
-            placeholder="Write your thoughts…"
-            className={`w-full resize-none outline-none bg-transparent text-sm p-3 leading-relaxed ${
-              onRequestMobileComposer ? 'pointer-events-none' : 'pointer-events-auto'
-            } ${darkNodes ? 'text-zinc-200 placeholder:text-zinc-500' : 'text-slate-700 placeholder:text-slate-400'}${mobileComposerActive ? ' opacity-55' : ''}`}
-            style={{ minHeight: 64 }}
-            onPointerDown={(e) => {
-              if (onRequestMobileComposer) return;
-              e.stopPropagation();
-            }}
-          />
+          {!selected || onRequestMobileComposer ? (
+            <div>
+              <h1 className="nm-note-title">{noteParts?.title || displayNodeTitle(node)}</h1>
+              <hr className="nm-note-rule" />
+              <div
+                className="nm-note-md"
+                dangerouslySetInnerHTML={{
+                  __html: renderNoteMarkdown(noteParts?.body || ''),
+                }}
+              />
+            </div>
+          ) : (
+            <textarea
+              ref={textareaRef}
+              value={ensureNoteMarkdown(node.content, displayNodeTitle(node))}
+              onChange={(e) => {
+                const content = e.target.value;
+                const parts = splitNoteMarkdown(content, displayNodeTitle(node));
+                onUpdate({ content, title: parts.title });
+              }}
+              onInput={autoResize}
+              placeholder="# Title&#10;&#10;---&#10;&#10;Write in Markdown…"
+              className="w-full resize-none bg-transparent text-sm leading-relaxed text-nm-text outline-none placeholder:text-nm-text-muted"
+              style={{ minHeight: storedHeight ? '100%' : 88, height: storedHeight ? '100%' : undefined }}
+              onPointerDown={(e) => e.stopPropagation()}
+            />
+          )}
         </div>
+      )}
+
+      {!isRerouteNode(node) ? (
+        <>
+          <button
+            type="button"
+            aria-label="Move node"
+            title="Move node"
+            className="absolute bottom-1 right-8 z-[22] rounded p-0.5 text-nm-text-muted hover:bg-nm-hover"
+            style={{ cursor: 'grab' }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onStartNodeDrag?.(node.id, e);
+            }}
+          >
+            <Grip size={14} strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            aria-label="Resize node"
+            title="Resize node"
+            className="absolute bottom-0 right-0 z-[23] h-5 w-5 cursor-nwse-resize [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onStartNodeResize?.(node.id, e);
+            }}
+          >
+            <span
+              className="absolute bottom-1 right-1 block h-2.5 w-2.5 border-b-2 border-r-2"
+              style={{ borderColor: shades.socket }}
+            />
+          </button>
+          {onMaximize && isNoteNode(node) ? (
+            <button
+              type="button"
+              aria-label="Maximise note"
+              title="Maximise"
+              className="absolute bottom-1 left-1 z-[22] rounded p-0.5 text-nm-text-muted hover:bg-nm-hover"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => onMaximize(node.id)}
+            >
+              <Maximize2 size={13} strokeWidth={1.75} />
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <button
+          type="button"
+          aria-label="Move node"
+          title="Move node"
+          className="absolute inset-0 z-[22] cursor-grab"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onStartNodeDrag?.(node.id, e);
+          }}
+        />
       )}
     </div>
   );

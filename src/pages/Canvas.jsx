@@ -17,6 +17,11 @@ import NearbyShareDialog from '@/components/canvas/NearbyShareDialog';
 import NearbyOfferDialog from '@/components/canvas/NearbyOfferDialog';
 import SelectionOpMenu from '@/components/canvas/SelectionOpMenu';
 import MathsCreditDialog from '@/components/canvas/MathsCreditDialog';
+import CanvasContextMenu from '@/components/canvas/CanvasContextMenu';
+import NoteFocusDialog from '@/components/canvas/NoteFocusDialog';
+import { LayerSwitcher } from '@/ui';
+import { packVaultZip, vaultZipName } from '@/lib/vault/exportZip';
+import { openVaultFolder, restoreGrantedVault, syncWorkspaceToVault } from '@/lib/vault/syncWorkspace';
 import OnboardingTour from '@/components/onboarding/OnboardingTour';
 import { useWorkspaces } from '@/hooks/useWorkspaces';
 import { useNearbyShare } from '@/hooks/useNearbyShare';
@@ -161,6 +166,10 @@ function CanvasReady({
   const [spawnNodeIds, setSpawnNodeIds] = useState(() => new Set());
   const [spawnRipples, setSpawnRipples] = useState([]);
   const [drawMode, setDrawMode] = useState(false);
+  const [nodeSearch, setNodeSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [canvasMenu, setCanvasMenu] = useState(null);
+  const [focusNodeId, setFocusNodeId] = useState(null);
   const [isDesktop, setIsDesktop] = useState(() => isDesktopPlatform());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -541,7 +550,19 @@ function CanvasReady({
       clientX: anchor?.clientX ?? window.innerWidth / 2,
       clientY: anchor?.clientY ?? window.innerHeight / 2,
     });
-  const updateNode = (id, patch) => dispatch({ type: 'UPDATE_NODE', id, patch });
+  const updateNode = (id, patch) => {
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'origin')) {
+      dispatch({
+        type: 'UPDATE_WORKSPACE_META',
+        id: active.id,
+        patch: { originId: patch.origin ? id : active.originId === id ? null : active.originId },
+      });
+      const { origin, ...rest } = patch;
+      if (Object.keys(rest).length) dispatch({ type: 'UPDATE_NODE', id, patch: rest });
+      return;
+    }
+    dispatch({ type: 'UPDATE_NODE', id, patch });
+  };
 
   const closeMobileNodeComposer = useCallback(() => setMobileNodeComposer(null), []);
 
@@ -792,7 +813,68 @@ function CanvasReady({
     setSelectionArmed(false);
     setNodePicker(null);
     closeSelectionMenu();
-  }, [state.activeId, closeSelectionMenu]);
+    setDrawMode(active.activeLayer === 'draw');
+    setCanvasMenu(null);
+    setFocusNodeId(null);
+  }, [state.activeId, closeSelectionMenu, active.activeLayer]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const id = window.setTimeout(() => {
+      syncWorkspaceToVault(active).catch(() => {});
+    }, 450);
+    return () => window.clearTimeout(id);
+  }, [active]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const imported = await restoreGrantedVault();
+        if (cancelled || !imported?.nodes) return;
+        dispatch({
+          type: 'REPLACE_ACTIVE_WORKSPACE',
+          workspace: {
+            name: imported.name,
+            colour: imported.colour,
+            icon: imported.icon,
+            orientation: imported.orientation,
+            layoutOnOrientationChange: imported.layoutOnOrientationChange,
+            layoutSettings: imported.layoutSettings,
+            nodes: imported.nodes,
+            edges: imported.edges,
+            nextZ: imported.nextZ,
+            terminal: imported.terminal,
+            backgroundArt: imported.backgroundArt,
+            originId: imported.originId || null,
+            activeLayer: imported.activeLayer === 'draw' ? 'draw' : 'nodes',
+          },
+        });
+      } catch {
+        /* keep IndexedDB canvas */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'f' && e.key !== 'F') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+      const id = selectedNodeIds[0];
+      if (!id) return;
+      const node = active.nodes.find((n) => n.id === id);
+      if (!node || node.kind === 'reroute') return;
+      e.preventDefault();
+      setFocusNodeId(id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedNodeIds, active.nodes]);
 
   useEffect(() => {
     setSelectedNodeIds((ids) => ids.filter((id) => active.nodes.some((n) => n.id === id)));
@@ -813,6 +895,15 @@ function CanvasReady({
   }, [selectionArmed]);
 
   const handleExport = async () => {
+    try {
+      const blob = await packVaultZip(active);
+      await downloadBlob(blob, vaultZipName(active.name), 'application/zip');
+    } catch (err) {
+      alert(err?.message || 'Export failed.');
+    }
+  };
+
+  const handleExportJson = async () => {
     try {
       const payload = await packWorkspaceExport(active);
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -861,11 +952,59 @@ function CanvasReady({
     if (e.target) e.target.value = '';
     if (!file) return;
     try {
+      if (file.name.toLowerCase().endsWith('.zip') || file.type === 'application/zip') {
+        const { readZipEntries } = await import('@/lib/zipArchive');
+        const { importVaultFiles } = await import('@/lib/vault/exportZip');
+        const entries = await readZipEntries(file);
+        const names = [...entries.keys()].map((k) => String(k).replace(/\\/g, '/'));
+        const looksLikeVault =
+          names.some((k) => k === 'canvas.yaml' || k.endsWith('/canvas.yaml')) ||
+          names.some((k) => k.endsWith('.md'));
+        if (looksLikeVault) {
+          const fileMap = new Map();
+          entries.forEach((bytes, name) => {
+            fileMap.set(String(name).replace(/\\/g, '/'), new TextDecoder().decode(bytes));
+          });
+          const ws = importVaultFiles(fileMap);
+          dispatch({
+            type: 'IMPORT_AS_WORKSPACE',
+            data: {
+              workspace: ws,
+              nodes: ws.nodes,
+              edges: ws.edges,
+              nextZ: ws.nextZ,
+              backgroundArt: ws.backgroundArt,
+            },
+          });
+          return;
+        }
+      }
+      if (file.name.toLowerCase().endsWith('.md')) {
+        const { importVaultFiles } = await import('@/lib/vault/exportZip');
+        const text = await file.text();
+        const ws = importVaultFiles(
+          new Map([
+            ['canvas.yaml', '---\nnodemind: 1\nname: Imported note\n---\n'],
+            [`nodes/${file.name.replace(/[^\w.-]+/g, '_')}`, text],
+          ])
+        );
+        dispatch({
+          type: 'IMPORT_AS_WORKSPACE',
+          data: {
+            workspace: ws,
+            nodes: ws.nodes,
+            edges: ws.edges,
+            nextZ: ws.nextZ,
+            backgroundArt: ws.backgroundArt,
+          },
+        });
+        return;
+      }
       const parsed = JSON.parse(await file.text());
       const imported = await prepareImportedWorkspaces(parsed);
       dispatch({ type: 'IMPORT_WORKSPACES', workspaces: imported.workspaces });
     } catch (err) {
-      alert(err?.message || 'Invalid JSON file.');
+      alert(err?.message || 'Could not import that file.');
     }
   };
 
@@ -983,6 +1122,7 @@ function CanvasReady({
     onClear: handleClear,
     onOpenShare: () => setShareMenuOpen(true),
     onOpenSave: () => setSaveMenuOpen(true),
+    onOpenSearch: () => setSearchOpen(true),
     onOpenTerminal: () => setTerminalOpen(true),
     onAutoOrganise: autoOrganise,
     onOrganiseSelected: organiseSelected,
@@ -992,7 +1132,17 @@ function CanvasReady({
     zoom,
     onRecenter: recenterView,
     drawMode,
-    onToggleDrawMode: () => setDrawMode((v) => !v),
+    onToggleDrawMode: () => {
+      setDrawMode((v) => {
+        const next = !v;
+        dispatch({
+          type: 'UPDATE_WORKSPACE_META',
+          id: active.id,
+          patch: { activeLayer: next ? 'draw' : 'nodes' },
+        });
+        return next;
+      });
+    },
     backgroundArt: normalizeBackgroundArt(active.backgroundArt),
     onBackgroundArtChange: (patch) => dispatch({ type: 'UPDATE_BACKGROUND_ART', patch }),
   };
@@ -1050,7 +1200,14 @@ function CanvasReady({
         <DrawToolPill
           backgroundArt={normalizeBackgroundArt(active.backgroundArt)}
           onBackgroundArtChange={(patch) => dispatch({ type: 'UPDATE_BACKGROUND_ART', patch })}
-          onExit={() => setDrawMode(false)}
+          onExit={() => {
+            setDrawMode(false);
+            dispatch({
+              type: 'UPDATE_WORKSPACE_META',
+              id: active.id,
+              patch: { activeLayer: 'nodes' },
+            });
+          }}
         />
       ) : null}
       <CanvasBoard
@@ -1110,6 +1267,14 @@ function CanvasReady({
         onBinVisibleChange={setBinVisible}
         mobileComposerNodeId={mobileNodeComposer?.nodeId ?? null}
         onRequestMobileComposer={!isDesktop ? openMobileNodeComposer : undefined}
+        searchQuery={nodeSearch}
+        originId={active.originId || selectedNodeIds[0] || null}
+        onMaximizeNode={(id) => {
+          const node = active.nodes.find((n) => n.id === id);
+          if (!node || node.kind === 'reroute') return;
+          setFocusNodeId(id);
+        }}
+        onCanvasContextMenu={(info) => setCanvasMenu(info)}
       />
       <SelectionOpMenu
         open={!!selectionMenu}
@@ -1120,11 +1285,98 @@ function CanvasReady({
         onPick={pickSelectionOp}
       />
       {isDesktop ? <NewNodeDock onAdd={addNodeFromChrome} lift={binVisible} /> : null}
+      <div
+        className="pointer-events-none absolute z-[45]"
+        style={{
+          right: 'calc(0.75rem + var(--safe-right))',
+          bottom: isDesktop
+            ? 'calc(4.75rem + var(--safe-bottom))'
+            : 'calc(5.5rem + var(--safe-bottom))',
+        }}
+      >
+        <LayerSwitcher
+          layer={drawMode ? 'draw' : 'nodes'}
+          onChange={(layer) => {
+            const draw = layer === 'draw';
+            setDrawMode(draw);
+            if (draw) {
+              dispatch({
+                type: 'UPDATE_BACKGROUND_ART',
+                patch: { tool: 'pen' },
+              });
+            }
+            dispatch({
+              type: 'UPDATE_WORKSPACE_META',
+              id: active.id,
+              patch: { activeLayer: draw ? 'draw' : 'nodes' },
+            });
+          }}
+        />
+      </div>
+      {searchOpen ? (
+        <div className="absolute left-1/2 top-3 z-[46] flex w-[min(22rem,86vw)] -translate-x-1/2 items-center gap-2 rounded-lg border border-nm-border bg-nm-panel p-2 shadow-lg">
+          <input
+            autoFocus
+            value={nodeSearch}
+            onChange={(e) => setNodeSearch(e.target.value)}
+            placeholder="Search nodes or #tags"
+            className="min-w-0 flex-1 rounded-md border border-nm-border bg-nm-input px-2 py-1.5 text-sm text-nm-text outline-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setSearchOpen(false);
+                setNodeSearch('');
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="rounded-md px-2 py-1 text-xs text-nm-text-muted hover:bg-nm-hover hover:text-nm-text"
+            onClick={() => {
+              setSearchOpen(false);
+              setNodeSearch('');
+            }}
+          >
+            Close
+          </button>
+        </div>
+      ) : null}
+      <CanvasContextMenu
+        open={!!canvasMenu}
+        x={canvasMenu?.clientX ?? 0}
+        y={canvasMenu?.clientY ?? 0}
+        onClose={() => setCanvasMenu(null)}
+        onAddNote={() => {
+          if (!canvasMenu) return;
+          dispatch({
+            type: 'ADD_NODE',
+            kind: NODE_KIND.NOTE,
+            x: canvasMenu.worldX,
+            y: canvasMenu.worldY,
+          });
+        }}
+        onAddKind={(kind) => {
+          if (!canvasMenu) return;
+          dispatch({
+            type: 'ADD_NODE',
+            kind,
+            x: canvasMenu.worldX,
+            y: canvasMenu.worldY,
+          });
+        }}
+        onSearch={() => setSearchOpen(true)}
+      />
+      <NoteFocusDialog
+        node={active.nodes.find((n) => n.id === focusNodeId) || null}
+        open={!!focusNodeId}
+        onClose={() => setFocusNodeId(null)}
+        onSave={updateNode}
+      />
       </div>
 
       <NodeEditDialog
         node={editingNode}
         open={!!editingNode}
+        originId={active.originId}
         onClose={() => setEditingNodeId(null)}
         onSave={updateNode}
         onDelete={deleteNode}
@@ -1218,7 +1470,7 @@ function CanvasReady({
           {
             id: 'export',
             label: 'Export',
-            description: 'Download this canvas as a JSON file',
+            description: 'Download this canvas as a vault zip of Markdown notes',
             icon: Download,
             onClick: () => {
               void handleExport();
@@ -1231,13 +1483,22 @@ function CanvasReady({
             icon: Copy,
             onClick: () => setTextExportOpen(true),
           },
+          {
+            id: 'json',
+            label: 'Export JSON',
+            description: 'Legacy JSON workspace file',
+            icon: Download,
+            onClick: () => {
+              void handleExportJson();
+            },
+          },
         ]}
       />
 
       <input
         ref={importFileRef}
         type="file"
-        accept="application/json"
+        accept="application/json,application/zip,.zip,.json,.md,text/markdown"
         className="hidden"
         data-workspace-import
         onChange={handleImport}
@@ -1311,6 +1572,25 @@ function CanvasReady({
         onImportBackup={handleImportBackup}
         deviceName={nearby.deviceName}
         onDeviceNameChange={nearby.setDeviceName}
+        onOpenVault={async () => {
+          try {
+            const result = await openVaultFolder(active);
+            if (result.mode === 'bound') return;
+            const ws = result.workspace;
+            dispatch({
+              type: 'IMPORT_AS_WORKSPACE',
+              data: {
+                workspace: ws,
+                nodes: ws.nodes,
+                edges: ws.edges,
+                nextZ: ws.nextZ,
+                backgroundArt: ws.backgroundArt,
+              },
+            });
+          } catch (err) {
+            if (err?.name !== 'AbortError') alert(err?.message || 'Could not open vault folder.');
+          }
+        }}
       />
 
       <ConfirmDialog

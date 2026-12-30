@@ -32,7 +32,7 @@ export default function TextExportDialog({ open, onClose, workspaceName, nodes, 
       if (out.length) lines.push(`   \u2192  ${out.join('   \u00b7   ')}`);
       if (inc.length) lines.push(`   \u2190  ${inc.join('   \u00b7   ')}`);
       if (!out.length && !inc.length) lines.push('   (no connections)');
-      if (expanded) {
+      if (expanded || n.content) {
         if (isMathNode(n)) {
           const bits = [n.expr, n.mode, n.field].filter((bit) => bit != null && String(bit).trim());
           if (bits.length) {

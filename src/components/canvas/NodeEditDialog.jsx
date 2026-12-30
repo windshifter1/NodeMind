@@ -1,27 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import { Pin, X } from 'lucide-react';
+import { Flag, Pin, X } from 'lucide-react';
 import OptionHelpRow from './OptionHelpRow';
 import { emitTutorial } from '@/lib/tutorialEvents';
+import { nodeTags } from '@/lib/nodeTags';
+import { isNoteNode } from '@/lib/nodeTypes';
 
 const COLORS = [
-  '#6366f1', '#ef4444', '#f59e0b', '#10b981',
-  '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6',
-  '#f97316', '#64748b',
+  '#ABA59B', '#CBC5BB', '#79746C', '#8b5e4a',
+  '#6b7c5a', '#5c6b7a', '#7a5c6b', '#4f6b4a',
+  '#8a6a32', '#5c5850',
 ];
 
 const PIN_HELP =
   'Pinned nodes stay in their current position when using Auto Organise or Auto Organise Selected. Other connected nodes will reorganise around them.';
 
-export default function NodeEditDialog({ node, open, onClose, onSave, onDelete }) {
-  const [color, setColor] = useState('#6366f1');
+export default function NodeEditDialog({
+  node,
+  open,
+  onClose,
+  onSave,
+  onDelete,
+  originId = null,
+}) {
+  const [color, setColor] = useState('#ABA59B');
   const [pinned, setPinned] = useState(false);
+  const [origin, setOrigin] = useState(false);
+  const [tagsText, setTagsText] = useState('');
 
   useEffect(() => {
     if (node) {
-      setColor(node.color || '#6366f1');
+      setColor(node.color || '#ABA59B');
       setPinned(!!node.pinned);
+      setOrigin(originId === node.id);
+      setTagsText(nodeTags(node).join(', '));
     }
-  }, [node]);
+  }, [node, originId]);
 
   if (!open || !node) return null;
 
@@ -31,7 +44,11 @@ export default function NodeEditDialog({ node, open, onClose, onSave, onDelete }
   };
 
   const save = () => {
-    onSave(node.id, { color, pinned });
+    const tags = tagsText
+      .split(/[,\s]+/)
+      .map((tag) => tag.replace(/^#/, '').trim().toLowerCase())
+      .filter(Boolean);
+    onSave(node.id, { color, pinned, origin, tags });
     close();
   };
 
@@ -59,43 +76,71 @@ export default function NodeEditDialog({ node, open, onClose, onSave, onDelete }
             helpText={PIN_HELP}
             ariaLabel={pinned ? 'Unpin node position' : 'Pin node position'}
           />
+          <OptionHelpRow
+            icon={Flag}
+            label="Origin flag"
+            selected={origin}
+            onToggle={() => setOrigin((value) => !value)}
+            helpText="Show a screen-edge flag when this node is off-screen, so you can jump back to it."
+            ariaLabel={origin ? 'Clear origin' : 'Set as origin'}
+          />
 
-          <label className="mt-4 block text-sm font-medium text-nm-label">Outline colour</label>
+          {isNoteNode(node) ? (
+            <>
+              <label className="mt-4 block text-sm font-medium text-nm-label" htmlFor="node-tags">
+                Tags
+              </label>
+              <input
+                id="node-tags"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="lore, mechanics"
+                className="mt-2 mb-2 w-full rounded-md border border-nm-border bg-nm-input px-2 py-1.5 text-sm text-nm-text outline-none"
+              />
+            </>
+          ) : null}
+
+          <label className="mt-4 block text-sm font-medium text-nm-label">Card colour</label>
           <div className="flex flex-wrap gap-2 mt-2 mb-5">
             {COLORS.map((c) => (
               <button
                 key={c}
+                type="button"
                 onClick={() => setColor(c)}
-                className="w-8 h-8 rounded-full border-2 transition-transform shadow-sm"
+                className="h-8 w-8 rounded-full border-2 shadow-sm transition-transform"
                 style={{
                   backgroundColor: c,
-                  borderColor: color === c ? '#818cf8' : 'var(--nm-border-strong)',
+                  borderColor: color === c ? 'var(--nm-accent)' : 'var(--nm-border-strong)',
                   transform: color === c ? 'scale(1.12)' : 'none',
                 }}
               />
             ))}
           </div>
 
-          <div className="flex justify-between items-center">
+          <div className="flex items-center justify-between">
             <button
+              type="button"
               onClick={() => {
                 onDelete(node.id);
                 close();
               }}
-              className="text-sm text-red-500 hover:text-red-400 font-medium transition"
+              className="text-sm font-medium text-red-500 transition hover:text-red-400"
             >
               Delete node
             </button>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={close}
-                className="px-4 py-2 rounded-lg text-sm font-medium text-nm-text-faint hover:text-nm-text hover:bg-nm-hover transition"
+                className="rounded-lg px-4 py-2 text-sm font-medium text-nm-text-faint transition hover:bg-nm-hover hover:text-nm-text"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={save}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-indigo-500 text-white hover:bg-indigo-400 transition active:scale-95"
+                className="rounded-lg px-4 py-2 text-sm font-medium text-nm-accent-ink transition active:scale-95"
+                style={{ backgroundColor: 'var(--nm-accent)', color: 'var(--nm-accent-ink)' }}
               >
                 Save
               </button>

@@ -200,7 +200,7 @@ function desktopSteps() {
     {
       id: 'export-import',
       title: 'Export & import',
-      body: 'export downloads JSON; import opens the file picker. Continue when you understand both.',
+      body: 'export downloads a vault zip of Markdown notes; import opens the file picker. Continue when you understand both.',
       expect: { kind: 'continue' },
       highlight: null,
     },

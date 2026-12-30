@@ -17,6 +17,7 @@
     "hooks:install": "node scripts/install-hooks.mjs",
     "prepare": "node scripts/install-hooks.mjs",
     "test:storage": "node scripts/test-workspace-backup.mjs",
+    "test:vault": "node scripts/test-vault-roundtrip.mjs",
     "build:apk": "node scripts/build-apk.mjs"
   },
   "dependencies": {
@@ -30,11 +31,13 @@
     "katex": "^0.18.5",
     "lucide-react": "^0.475.0",
     "mammoth": "^1.8.0",
+    "markdown-it": "^15.3.0",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "tailwind-merge": "^3.7.0",
-    "trystero": "^0.25.4"
+    "trystero": "^0.25.4",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.1",

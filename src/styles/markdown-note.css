@@ -1,0 +1,68 @@
+.nm-note-md {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--nm-text);
+  word-break: break-word;
+}
+
+.nm-note-md h1,
+.nm-note-md h2,
+.nm-note-md h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  margin: 0.4em 0 0.3em;
+}
+
+.nm-note-md h1 {
+  font-size: 1.15rem;
+}
+
+.nm-note-md p {
+  margin: 0.35em 0;
+}
+
+.nm-note-md ul,
+.nm-note-md ol {
+  margin: 0.35em 0;
+  padding-left: 1.2em;
+}
+
+.nm-note-md code {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  background: var(--nm-hover);
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+}
+
+.nm-note-md pre {
+  overflow: auto;
+  padding: 0.5em 0.7em;
+  border-radius: 8px;
+  background: var(--nm-hover);
+}
+
+.nm-note-md hr {
+  border: 0;
+  border-top: 1px solid var(--nm-border-strong);
+  margin: 0.6em 0;
+}
+
+.nm-note-md .katex-display {
+  margin: 0.5em 0;
+  overflow-x: auto;
+}
+
+.nm-note-title {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin: 0;
+  color: var(--nm-text);
+}
+
+.nm-note-rule {
+  border: 0;
+  border-top: 1px solid var(--nm-border-strong);
+  margin: 0.45rem 0 0.55rem;
+}

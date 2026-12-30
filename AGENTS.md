@@ -37,6 +37,8 @@ NodeMind/
 │   ├── layout/                  # Graph auto-organise (tree, radial, layered, organic, …)
 │   ├── terminal/                # In-app terminal help + tutorial steps
 │   ├── theme.js, onboarding.js, workspaceIcons.js, tutorialEvents.js
+│   ├── markdownNote.js, nodePalette.js, nodeTags.js
+│   ├── vault/                   # md + YAML vault, FSA, IDB mirror, zip
 │   └── appVersion.js            # Reads version.json + injected git defines
 ├── scripts/                     # version.mjs, hooks, layout test
 ├── public/                      # manifest, favicon
@@ -59,7 +61,7 @@ Product philosophy: [`docs/PRODUCT-PHILOSOPHY.md`](./docs/PRODUCT-PHILOSOPHY.md)
 
 **State:** `useWorkspaces` holds `{ workspaces[], activeId }`. Each workspace has metadata (name, colour, icon, orientation, layout settings), `nodes[]`, `edges[]`, `nextZ`, and `terminal` (per-workspace CLI buffer).
 
-**Persistence:** `localStorage` key `thoughts-canvas-workspaces-v2` (legacy `thoughts-canvas-graph-v1` migrated on load). No server API.
+**Persistence:** IndexedDB `nodemind-app-v1` (legacy localStorage keys migrated on load). When a vault folder is granted, the active canvas also mirrors to `.md` files + `canvas.yaml`. No server API.
 
 ## Workspace reducer actions
 
@@ -135,5 +137,6 @@ Git commit/branch are injected at build time in `vite.config.js` as `__NODEMIND_
 | Node appearance / hit targets | `NoteNode.jsx`, constants in `canvasConstants.js` |
 | Auto-layout behaviour | `src/lib/layout/*`, then wire from `Canvas.jsx` / terminal commands |
 | New terminal command | `TerminalDialog.jsx` + document in `lib/terminal/help.js` |
-| Storage / migration | `useWorkspaces.js` (`loadInitial`, `migrateWorkspaceNodeIds`) |
+| Storage / migration | `useWorkspaces.js`, `src/lib/vault/` |
+| Markdown notes / tags | `markdownNote.js`, `NoteNode.jsx` |
 | Deploy issues | `README.md` (GitHub Actions source, base path, asset URLs) |

@@ -51,15 +51,15 @@ export const NODE_KIND = {
   FILE_CONVERTER: 'fileConverter',
   /** Interactive geometry board + proof checks. */
   GEOMETRY: 'geometry',
+  /** Pass-through routing knot (Blender-style). */
+  REROUTE: 'reroute',
 };
 
 export const DEFAULT_NODE_KIND = NODE_KIND.NOTE;
 
 export const NODE_CATEGORIES = [
   { id: 'text', label: 'Text' },
-  { id: 'math', label: 'Math' },
-  { id: 'data', label: 'Data' },
-  { id: 'media', label: 'Media' },
+  { id: 'advanced', label: 'Advanced' },
 ];
 
 export const MATH_GROUPS = [
@@ -75,7 +75,8 @@ export const MATH_GROUPS = [
 
 export const NODE_TYPE_DEFS = [
   { id: NODE_KIND.NOTE, category: 'text', label: 'Text' },
-  { id: NODE_KIND.CHECKLIST, category: 'text', label: 'Checklist' },
+  { id: NODE_KIND.REROUTE, category: 'text', label: 'Reroute' },
+  { id: NODE_KIND.CHECKLIST, category: 'text', label: 'Checklist', picker: false },
   {
     id: NODE_KIND.EXPRESSION,
     category: 'math',
@@ -512,13 +513,22 @@ export function titleForExprEqRole(role) {
 
 function isPickerDef(def) {
   if (!def || def.picker === false) return false;
-  if (def.category === 'text' || def.category === 'data' || def.category === 'media') {
-    return true;
-  }
-  return def.group === 'values';
+  return def.category === 'text';
+}
+
+function isLegacyPickerDef(def) {
+  if (!def || def.picker === false) return false;
+  if (def.category === 'text') return false;
+  return def.category === 'math' || def.category === 'data' || def.category === 'media';
 }
 
 export function typesForCategory(categoryId) {
+  if (categoryId === 'advanced') {
+    return NODE_TYPE_DEFS.filter((def) => isLegacyPickerDef(def));
+  }
+  if (categoryId === 'math' || categoryId === 'data' || categoryId === 'media') {
+    return NODE_TYPE_DEFS.filter((def) => def.category === categoryId && isLegacyPickerDef(def));
+  }
   return NODE_TYPE_DEFS.filter((def) => def.category === categoryId && isPickerDef(def));
 }
 
@@ -526,7 +536,7 @@ export function mathTypesByGroup() {
   return MATH_GROUPS.map((group) => ({
     ...group,
     types: NODE_TYPE_DEFS.filter(
-      (def) => def.category === 'math' && def.group === group.id && isPickerDef(def)
+      (def) => def.category === 'math' && def.group === group.id && isLegacyPickerDef(def)
     ),
   })).filter((group) => group.types.length);
 }
@@ -562,6 +572,15 @@ export function fieldsForKind(kind) {
   }
   if (normalised === NODE_KIND.CHECKLIST) {
     fields.items = [{ id: 'i1', text: '', done: false }];
+  }
+  if (normalised === NODE_KIND.NOTE) {
+    fields.title = 'Text';
+    fields.content = '# Text\n\n---\n\n';
+    fields.tags = [];
+  }
+  if (normalised === NODE_KIND.REROUTE) {
+    fields.title = 'Reroute';
+    fields.content = '';
   }
   if (normalised === NODE_KIND.UNIT_CONVERT) {
     fields.value = '';
@@ -789,6 +808,11 @@ export function isSingleInputTransformNode(nodeOrKind) {
 export function isNoteNode(nodeOrKind) {
   const kind = typeof nodeOrKind === 'object' ? nodeOrKind?.kind : nodeOrKind;
   return normalizeNodeKind(kind) === NODE_KIND.NOTE;
+}
+
+export function isRerouteNode(nodeOrKind) {
+  const kind = typeof nodeOrKind === 'object' ? nodeOrKind?.kind : nodeOrKind;
+  return normalizeNodeKind(kind) === NODE_KIND.REROUTE;
 }
 
 /** True when Math body chrome (view cycle) applies. */

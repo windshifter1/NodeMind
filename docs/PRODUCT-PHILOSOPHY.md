@@ -18,13 +18,13 @@ Noded is a **local graph for thinking**. One visual grammar inspired by Linear /
 
 | Topic | Rule |
 |-------|------|
-| Surfaces | Page `#EFEFF0`, elevated `#F9F9FA` — avoid pure `#ffffff` for large panels |
-| Accent | `--nm-accent` (cool violet); semantic red/amber/green only when needed |
-| Type | UI body font + JetBrains Mono for terminal |
-| Radius | ~6–10px on chrome and dialogs |
+| Surfaces | 60% canvas `#CBC5BB`, 30% frame `#ABA59B`, 10% emphasis `#79746C` |
+| Accent | `--nm-accent` (parchment strong `#79746C`); semantic red/amber/green only when needed |
+| Type | UI body font + JetBrains Mono for terminal and markdown source |
+| Radius | ~6–10px on chrome; notes use a squircle (`--nm-radius-node`) |
 | Icons | ~16–18px, 1.75 stroke |
 | Motion | ~240ms `cubic-bezier(0.32, 0.72, 0, 1)` for drawers and keyboard-synced chrome |
-| Canvas | Dot grid; empty canvas stays blank |
+| Canvas | Pan-synced shape grid; empty canvas stays parchment |
 | Product noun | **Canvas** / **Canvases** in UI (code may say `workspace`) |
 
 **UnifiedUI** implements this grammar. Narrow viewports use the **same tokens** with reflow (see UNIFIED-UI.md). The old liquid-glass mobile stack has been removed.
@@ -45,9 +45,9 @@ Noded is a **local graph for thinking**. One visual grammar inspired by Linear /
 | Region | Owns |
 |--------|------|
 | Left sidebar | Canvas list, new canvas, Settings |
-| Top bar (wide) / bottom workflow (narrow) | Draw, organise, share, save, terminal, zoom |
-| Canvas | Graph only |
-| Bottom-right + (wide) | New node |
+| Top bar (wide) / bottom workflow (narrow) | Layer tools, organise, search, share, export, terminal, zoom |
+| Canvas | Graph, notes, and draw strokes |
+| Bottom-right (wide) | New node; Nodes / Draw layer switcher |
 
 ---
 
@@ -64,6 +64,12 @@ Experiments and WIP live under **`/dev`** in local builds only. See [`DEV-WORKSP
 ---
 
 ## History log
+
+### 2026-12-30 — Parchment canvas and vault notes
+
+- Recoloured chrome to the 60-30-10 parchment palette, with a derived dark companion.
+- Notes are Markdown (KaTeX) cards; vault folders store `.md` + `canvas.yaml`.
+- Draw vs Nodes layers, origin flags, edge draw animation, and F-to-maximise.
 
 ### 2026-12 — Cleanup, UnifiedUI, dev workspace
 

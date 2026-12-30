@@ -174,7 +174,7 @@ export const HELP_GROUPS = [
       {
         keys: ['export'],
         syntax: 'export',
-        summary: 'Download this canvas as JSON, including drawings and attached files.',
+        summary: 'Download this canvas as a vault zip of Markdown notes.',
         example: 'export',
       },
       {

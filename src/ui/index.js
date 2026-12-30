@@ -5,5 +5,6 @@ export { default as ToolbarButton } from '@/ui/components/ToolbarButton';
 export { default as IconButton } from '@/ui/components/IconButton';
 export { default as BottomSheet } from '@/ui/components/BottomSheet';
 export { default as CanvasSearchField } from '@/ui/components/CanvasSearchField';
+export { default as LayerSwitcher } from '@/ui/components/LayerSwitcher';
 export { useLayoutMode } from '@/ui/hooks/useLayoutMode';
 export * from '@/ui/dialog';

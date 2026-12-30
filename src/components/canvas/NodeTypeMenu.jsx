@@ -8,6 +8,11 @@ import './mobileChrome.css';
 
 const MENU_WIDTH = 300;
 
+function mathOnlyCategory(category, allowedMathKinds, valuesOnly) {
+  if (allowedMathKinds != null || valuesOnly) return 'math';
+  return category;
+}
+
 function dismissAway(onClose) {
   // Canvas board may still treat this gesture as a click-to-add after a
   // capture-phase close; suppress that reopen for the rest of the tap.
@@ -92,8 +97,9 @@ export default function NodeTypeMenu({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, initialCategory]);
 
+  const listCategory = mathOnlyCategory(category, allowedMathKinds, valuesOnly);
   const mathGroups = useMemo(() => {
-    if (category !== 'math') return null;
+    if (listCategory !== 'math') return null;
     let groups = mathTypesByGroup();
 
     if (valuesOnly) {
@@ -125,16 +131,22 @@ export default function NodeTypeMenu({
     }
 
     return groups;
-  }, [category, allowedMathKinds, hideValueSources, valuesOnly]);
+  }, [listCategory, allowedMathKinds, hideValueSources, valuesOnly]);
 
   if (!open) return null;
 
-  const types = category === 'math' ? null : typesForCategory(category);
-  const emptyMath = category === 'math' && mathGroups && mathGroups.length === 0;
   const mathOnly = allowedMathKinds != null || valuesOnly;
+  const types = listCategory === 'math' ? null : typesForCategory(listCategory);
+  const emptyMath = listCategory === 'math' && mathGroups && mathGroups.length === 0;
+  const extraCategory =
+    !mathOnly && (initialCategory === 'math' || initialCategory === 'data' || initialCategory === 'media')
+      ? { id: initialCategory, label: initialCategory === 'math' ? 'Math' : initialCategory === 'data' ? 'Data' : 'Media' }
+      : null;
   const visibleCategories = mathOnly
-    ? NODE_CATEGORIES.filter((cat) => cat.id === 'math')
-    : NODE_CATEGORIES;
+    ? []
+    : extraCategory
+      ? [...NODE_CATEGORIES, extraCategory]
+      : NODE_CATEGORIES;
   const title =
     allowedMathKinds != null ? 'Applicable ops' : valuesOnly ? 'Add a value' : 'Add a node';
 
@@ -185,8 +197,8 @@ export default function NodeTypeMenu({
                       type="button"
                       onClick={() => setCategory(cat.id)}
                       className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                        category === cat.id
-                          ? 'bg-indigo-500/35 text-indigo-100 shadow-[0_0_0_1px_rgba(165,180,252,0.45)]'
+                        listCategory === cat.id
+                          ? 'bg-nm-hover-strong text-nm-text shadow-[0_0_0_1px_var(--nm-border-strong)]'
                           : 'text-nm-text-secondary hover:bg-nm-hover hover:text-nm-text'
                       }`}
                     >
@@ -253,8 +265,8 @@ export default function NodeTypeMenu({
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                    category === cat.id
-                      ? 'bg-indigo-500/35 text-indigo-100 shadow-[0_0_0_1px_rgba(165,180,252,0.45)]'
+                    listCategory === cat.id
+                      ? 'bg-nm-hover-strong text-nm-text shadow-[0_0_0_1px_var(--nm-border-strong)]'
                       : 'text-nm-text-secondary hover:bg-nm-hover hover:text-nm-text'
                   }`}
                 >

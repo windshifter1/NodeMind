@@ -9,6 +9,8 @@ import '@/styles/gen-ii.css'
 import '@/styles/shell.css'
 import '@/styles/motion.css'
 import '@/styles/glassPress.css'
+import '@/styles/markdown-note.css'
+import 'katex/dist/katex.min.css'
 import {
   applyA11yContrast,
   applyA11yFont,

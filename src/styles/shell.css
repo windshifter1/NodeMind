@@ -398,6 +398,29 @@
   scrollbar-color: var(--nm-border) transparent;
 }
 
+.nm-sidebar__tree {
+  width: 100%;
+  padding-left: 10px;
+}
+
+.nm-sidebar__tree .branched-menu__item--folder {
+  font-weight: 700;
+}
+
+.nm-sidebar__root-drop {
+  margin: 0 4px 6px;
+  padding: 4px 6px;
+  border: 1px dashed var(--nm-border);
+  border-radius: 6px;
+  color: var(--nm-text-muted);
+  font-size: 0.6875rem;
+}
+
+.nm-sidebar--collapsed .nm-sidebar__tree,
+.nm-sidebar--collapsed .nm-sidebar__root-drop {
+  display: none;
+}
+
 .nm-sidebar__row {
   position: relative;
   display: flex;

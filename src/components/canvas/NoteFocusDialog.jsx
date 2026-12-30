@@ -5,11 +5,12 @@ import NoteContextMenu from './NoteContextMenu';
 import {
   ensureNoteMarkdown,
   joinNoteMarkdown,
-  renderNoteMarkdown,
+  setMarkdownTaskChecked,
   splitNoteMarkdown,
   syncTitleIntoMarkdown,
 } from '@/lib/markdownNote';
-import { rangeFromSelection } from '@/lib/noteEditActions';
+import NoteMarkdown from './NoteMarkdown';
+import { handleEnclosedPairKeyDown, rangeFromSelection } from '@/lib/noteEditActions';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
 
 export default function NoteFocusDialog({ node, open, onClose, onSave }) {
@@ -124,14 +125,19 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
               className="nm-note-focus__doc"
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
+                if (e.target?.closest?.('.spring-check')) return;
                 e.preventDefault();
                 setEditingBody(true);
               }}
             >
               {parts.body.trim() ? (
-                <div
-                  className="nm-note-md"
-                  dangerouslySetInnerHTML={{ __html: renderNoteMarkdown(parts.body) }}
+                <NoteMarkdown
+                  content={parts.body}
+                  onTaskToggle={(taskIndex, checked) => {
+                    const title = titleDraft.trim() || parts.title;
+                    const body = setMarkdownTaskChecked(parts.body, taskIndex, checked);
+                    persist(joinNoteMarkdown(title, body), title);
+                  }}
                 />
               ) : (
                 <p className="nm-note-focus__placeholder">Write in Markdown…</p>
@@ -141,6 +147,9 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
             <textarea
               value={draft}
               onChange={(e) => persist(e.target.value, parts.title)}
+              onKeyDown={(e) => {
+                handleEnclosedPairKeyDown(e, (next) => persist(next, parts.title));
+              }}
               className="nm-note-focus__plain"
             />
           )}

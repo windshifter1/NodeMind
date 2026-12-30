@@ -273,6 +273,8 @@ export default function ShapeGrid({
   fade = 1,
   clickCascade = true,
   intro = true,
+  introKey = '',
+  hover = true,
   opacity = 1,
   backgroundColor = 'transparent',
   paused = false,
@@ -307,6 +309,8 @@ export default function ShapeGrid({
     twinkle: clamp(twinkle, 0, 1),
     clickCascade,
     intro,
+    introKey,
+    hover,
     paused,
     dpr,
     offsetX,
@@ -335,6 +339,7 @@ export default function ShapeGrid({
       offsetY: 0,
       started: false,
       startedAt: 0,
+      introKey: null,
       inside: false,
       pointerX: 0,
       pointerY: 0,
@@ -623,6 +628,10 @@ export default function ShapeGrid({
       const dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
       state.last = now;
       resize();
+      if (s.introKey !== state.introKey) {
+        state.introKey = s.introKey;
+        state.started = false;
+      }
       if (!state.started) {
         state.started = true;
         state.startedAt = state.time;
@@ -673,6 +682,7 @@ export default function ShapeGrid({
     };
 
     const onMove = event => {
+      if (!settingsRef.current.hover) return;
       const point = pointFrom(event);
       if (point && !state.inside && state.spotPower < 0.02) {
         state.spotX = point[0];
@@ -694,7 +704,7 @@ export default function ShapeGrid({
 
     const onDown = event => {
       const s = settingsRef.current;
-      if (!s.clickCascade) return;
+      if (!s.hover || !s.clickCascade) return;
       const point = pointFrom(event);
       if (!point) return;
       state.cascades.push({

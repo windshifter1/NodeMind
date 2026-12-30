@@ -9,10 +9,11 @@ import {
 } from '@/lib/nodePalette';
 import {
   joinNoteMarkdown,
-  renderNoteMarkdown,
+  setMarkdownTaskChecked,
   splitNoteMarkdown,
   syncTitleIntoMarkdown,
 } from '@/lib/markdownNote';
+import NoteMarkdown from './NoteMarkdown';
 import { isRerouteNode } from '@/lib/nodeTypes';
 import {
   MATH_NODE_MAX_WIDTH,
@@ -24,7 +25,7 @@ import {
 } from '@/lib/canvasConstants';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import NoteContextMenu from './NoteContextMenu';
-import { rangeFromSelection } from '@/lib/noteEditActions';
+import { handleEnclosedPairKeyDown, rangeFromSelection } from '@/lib/noteEditActions';
 import {
   displayNodeTitle,
   getMathView,
@@ -145,22 +146,20 @@ function Socket({
           opacity: dimmed ? 0.45 : 1,
         }}
       />
-      {pending ? (
-        <div
-          data-socket-dot
-          className="absolute rounded-full border-2 border-white transition-all"
-          style={{
-            ...visibleStyle,
-            backgroundColor: color,
-            boxShadow: isTarget
-              ? `0 0 0 5px ${color}66`
-              : `0 0 10px ${color}66, 0 1px 3px rgba(0,0,0,0.3)`,
-            pointerEvents: 'none',
-            zIndex: 21,
-            opacity: dimmed ? 0.45 : 1,
-          }}
-        />
-      ) : null}
+      <div
+        data-socket-dot
+        className="absolute rounded-full border-2 border-white transition-all"
+        style={{
+          ...visibleStyle,
+          backgroundColor: color,
+          boxShadow: isTarget
+            ? `0 0 0 5px ${color}66`
+            : `0 0 10px ${color}66, 0 1px 3px rgba(0,0,0,0.3)`,
+          pointerEvents: 'none',
+          zIndex: 21,
+          opacity: dimmed ? 0.45 : 1,
+        }}
+      />
     </>
   );
 }
@@ -232,6 +231,14 @@ export default function NoteNode({
 
   const storedWidth = optionalNodeSize(node.width);
   const storedHeight = optionalNodeSize(node.height);
+
+  useLayoutEffect(() => {
+    if (!storedHeight) return;
+    const el = document.querySelector(`[data-note-node="${node.id}"]`);
+    if (!el) return;
+    el.classList.remove('is-resizing');
+    el.style.transition = '';
+  }, [node.id, storedHeight, node.width, node.height]);
   const nodeWidth = useMemo(() => {
     if (storedWidth) return clampNodeWidth(storedWidth);
     if (isRerouteNode(node)) return 28;
@@ -381,12 +388,13 @@ export default function NoteNode({
     beginTitleEdit();
   };
 
-  const nodeRadius = 'var(--nm-radius-node, 1.1rem)';
   const borderW = 1;
 
   return (
     <div
       data-note-node={node.id}
+      data-node-squircle={isRerouteNode(node) ? undefined : '1'}
+      data-node-sized={storedHeight ? '1' : undefined}
       data-liquid-spawn={liquidSpawn ? '1' : undefined}
       className="absolute select-none overflow-visible"
       onContextMenu={(e) => {
@@ -408,9 +416,9 @@ export default function NoteNode({
         borderStyle: 'solid',
         borderColor: selected ? 'var(--nm-accent)' : shades.border,
         backgroundColor: fill,
-        borderRadius: isRerouteNode(node) ? 999 : nodeRadius,
         opacity: ghost || dimmed ? 0.28 : 1,
         pointerEvents: dimmed ? 'none' : undefined,
+        ...(storedHeight ? { display: 'flex', flexDirection: 'column' } : null),
         boxShadow: 'var(--nm-node-shadow)',
         backdropFilter: 'var(--nm-node-blur)',
         WebkitBackdropFilter: 'var(--nm-node-blur)',
@@ -482,6 +490,22 @@ export default function NoteNode({
         </div>
       )}
 
+      <div
+        data-node-clip
+        style={
+          storedHeight
+            ? {
+                display: 'flex',
+                flexDirection: 'column',
+                flex: '1 1 auto',
+                minHeight: 0,
+                height: '100%',
+                overflow: 'hidden',
+                borderRadius: 'inherit',
+              }
+            : undefined
+        }
+      >
       {!isRerouteNode(node) ? (
       <div
         data-node-bar
@@ -490,7 +514,6 @@ export default function NoteNode({
           height: TOP_BAR_HEIGHT,
           cursor: editingTitle ? 'text' : 'default',
           backgroundColor: 'transparent',
-          boxShadow: `inset 3px 0 0 ${shades.socket}`,
           borderBottom: bodyCollapsed ? 'none' : '1px solid var(--nm-border)',
           // Match the card radius so the bar doesn’t square-poke rounded corners.
           borderTopLeftRadius: 'inherit',
@@ -718,10 +741,13 @@ export default function NoteNode({
 
       {!bodyCollapsed && isNoteNode(node) && !isRerouteNode(node) && (
         <div
+          data-node-body
           className={`nm-node-scroll relative select-text px-3 pb-8 pt-2${onRequestMobileComposer ? ' cursor-text' : ''}`}
           style={
             storedHeight
               ? {
+                  flex: '1 1 auto',
+                  minHeight: 0,
                   height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT),
                   overflow: selected && !onRequestMobileComposer ? 'hidden' : 'auto',
                 }
@@ -731,6 +757,7 @@ export default function NoteNode({
             if (e.button !== 0 && e.button !== -1) return;
             if (mobileComposerActive) return;
             e.stopPropagation();
+            if (e.target?.closest?.('.spring-check')) return;
             if (onRequestMobileComposer) {
               e.preventDefault();
               onRequestMobileComposer(node.id, 'content');
@@ -742,10 +769,12 @@ export default function NoteNode({
           }}
         >
           {!selected || onRequestMobileComposer ? (
-            <div
-              className="nm-note-md"
-              dangerouslySetInnerHTML={{
-                __html: renderNoteMarkdown(noteParts?.body || ''),
+            <NoteMarkdown
+              content={noteParts?.body || ''}
+              onTaskToggle={(taskIndex, checked) => {
+                const title = noteParts?.title || noteTitle(node);
+                const body = setMarkdownTaskChecked(noteParts?.body || '', taskIndex, checked);
+                onUpdate({ content: joinNoteMarkdown(title, body), title });
               }}
             />
           ) : (
@@ -755,6 +784,12 @@ export default function NoteNode({
               onChange={(e) => {
                 const title = noteParts?.title || noteTitle(node);
                 onUpdate({ content: joinNoteMarkdown(title, e.target.value), title });
+              }}
+              onKeyDown={(e) => {
+                handleEnclosedPairKeyDown(e, (next) => {
+                  const title = noteParts?.title || noteTitle(node);
+                  onUpdate({ content: joinNoteMarkdown(title, next), title });
+                });
               }}
               onInput={autoResize}
               placeholder="Write in Markdown…"
@@ -769,12 +804,12 @@ export default function NoteNode({
           )}
         </div>
       )}
+      </div>
 
       {!isRerouteNode(node) ? (
         <button
           type="button"
           aria-label="Resize node"
-          title="Resize node"
           className="absolute bottom-0 right-0 z-[23] h-5 w-5 cursor-nwse-resize [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
           onPointerDown={(e) => {
             e.stopPropagation();

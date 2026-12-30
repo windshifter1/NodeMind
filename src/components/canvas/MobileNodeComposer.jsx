@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
 import { joinNoteMarkdown, splitNoteMarkdown, syncTitleIntoMarkdown } from '@/lib/markdownNote';
+import { handleEnclosedPairKeyDown } from '@/lib/noteEditActions';
 import { isMobileKeyboardOpen } from '@/lib/lockMobileViewport';
 import ToolbarButton from '@/ui/components/ToolbarButton';
 import './mobileNodeComposer.css';
@@ -204,6 +205,16 @@ export default function MobileNodeComposer({
               displayNodeTitle(displayNode)
             ).title;
             onUpdate?.({ content: joinNoteMarkdown(title, e.target.value), title });
+          }}
+          onKeyDown={(e) => {
+            handleEnclosedPairKeyDown(e, (next) => {
+              if (!open) return;
+              const title = splitNoteMarkdown(
+                displayNode.content ?? '',
+                displayNodeTitle(displayNode)
+              ).title;
+              onUpdate?.({ content: joinNoteMarkdown(title, next), title });
+            });
           }}
           onPointerDown={(e) => e.stopPropagation()}
           placeholder="Write in Markdown…"

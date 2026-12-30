@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { renderNoteMarkdown } from '@/lib/markdownNote';
+import { setMarkdownTaskChecked } from '@/lib/markdownNote';
+import { handleEnclosedPairKeyDown } from '@/lib/noteEditActions';
+import NoteMarkdown from './NoteMarkdown';
 
 function splitLines(value) {
   const text = String(value ?? '');
@@ -48,6 +50,7 @@ export default function LiveMarkdownEditor({ value, onChange, autoFocus = false 
   const fences = useMemo(() => fenceFlags(lines), [lines]);
   const [active, setActive] = useState(0);
   const [caret, setCaret] = useState(0);
+  const caretEndRef = useRef(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -59,7 +62,12 @@ export default function LiveMarkdownEditor({ value, onChange, autoFocus = false 
     if (!el) return;
     el.focus();
     const pos = Math.max(0, Math.min(caret, el.value.length));
-    el.setSelectionRange(pos, pos);
+    const end =
+      caretEndRef.current == null
+        ? pos
+        : Math.max(pos, Math.min(caretEndRef.current, el.value.length));
+    caretEndRef.current = null;
+    el.setSelectionRange(pos, end);
   }, [active, caret]);
 
   useEffect(() => {
@@ -83,6 +91,15 @@ export default function LiveMarkdownEditor({ value, onChange, autoFocus = false 
     const el = e.currentTarget;
     const start = el.selectionStart ?? 0;
     const end = el.selectionEnd ?? 0;
+    if (
+      handleEnclosedPairKeyDown(e, (next, caretStart, caretEnd) => {
+        if (next !== (lines[active] ?? '')) updateActive(next);
+        caretEndRef.current = caretEnd;
+        setCaret(caretStart);
+      })
+    ) {
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       const current = lines[active] ?? '';
@@ -136,6 +153,10 @@ export default function LiveMarkdownEditor({ value, onChange, autoFocus = false 
             className={`nm-live-line${isActive ? ' is-active' : ''}`}
             onPointerDown={(e) => {
               if (isActive) return;
+              if (e.target?.closest?.('.spring-check')) {
+                e.stopPropagation();
+                return;
+              }
               e.preventDefault();
               setActive(index);
               setCaret(line.length);
@@ -151,9 +172,14 @@ export default function LiveMarkdownEditor({ value, onChange, autoFocus = false 
             ) : fences[index] ? (
               <pre className="nm-live-line__code">{line || ' '}</pre>
             ) : line.trim() ? (
-              <div
+              <NoteMarkdown
                 className="nm-note-md nm-live-line__preview"
-                dangerouslySetInnerHTML={{ __html: renderNoteMarkdown(line) }}
+                content={line}
+                onTaskToggle={(_taskIndex, checked) => {
+                  const next = lines.slice();
+                  next[index] = setMarkdownTaskChecked(line, 0, checked);
+                  onChange(next.join('\n'));
+                }}
               />
             ) : (
               <div className="nm-live-line__empty" aria-hidden="true" />

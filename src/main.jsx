@@ -10,6 +10,7 @@ import '@/styles/shell.css'
 import '@/styles/motion.css'
 import '@/styles/glassPress.css'
 import '@/styles/markdown-note.css'
+import '@/react-bits'
 import 'katex/dist/katex.min.css'
 import {
   applyA11yContrast,

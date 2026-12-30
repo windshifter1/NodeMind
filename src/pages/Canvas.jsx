@@ -1164,6 +1164,7 @@ function CanvasReady({
     <div className={`nm-shell${!isDesktop && mobileSidebarOpen ? ' nm-shell--menu-open' : ''}`}>
       <AppSidebar
         workspaces={state.workspaces}
+        folders={state.folders || []}
         activeId={state.activeId}
         collapsed={sidebarCollapsed}
         overlay={false}
@@ -1173,11 +1174,8 @@ function CanvasReady({
         onClose={() => setMobileSidebarOpen(false)}
         onSelect={selectWorkspace}
         onCreate={() => setCreatingWorkspace(true)}
-        onEdit={(id) => {
-          if (id && id !== state.activeId) selectWorkspace(id);
-          setEditingWorkspace(true);
-        }}
-        onDelete={(ws) => setDeletingWorkspace(ws)}
+        onCreateFolder={() => dispatch({ type: 'ADD_FOLDER', name: 'Folder' })}
+        onMoveItem={(id, parentId) => dispatch({ type: 'MOVE_TREE_ITEM', id, parentId })}
         onOpenSettings={() => setSettingsOpen(true)}
       />
       <div className="nm-shell__main">
@@ -1211,6 +1209,7 @@ function CanvasReady({
         />
       ) : null}
       <CanvasBoard
+        workspaceId={active.id}
         nodes={active.nodes}
         edges={active.edges}
         onAddNode={addNode}
@@ -1566,6 +1565,22 @@ function CanvasReady({
         a11yContrast={a11yContrast}
         onA11yContrastChange={setA11yContrast}
         workspaceCount={state.workspaces.length}
+        workspaces={state.workspaces}
+        folders={state.folders || []}
+        activeWorkspaceId={state.activeId}
+        onEditWorkspace={(id) => {
+          if (id && id !== state.activeId) selectWorkspace(id);
+          setSettingsOpen(false);
+          setEditingWorkspace(true);
+        }}
+        onDeleteWorkspace={(ws) => {
+          setSettingsOpen(false);
+          setDeletingWorkspace(ws);
+        }}
+        onCreateFolder={(name) => dispatch({ type: 'ADD_FOLDER', name })}
+        onRenameFolder={(id, name) => dispatch({ type: 'UPDATE_FOLDER', id, patch: { name } })}
+        onDeleteFolder={(folder) => dispatch({ type: 'DELETE_FOLDER', id: folder.id })}
+        onMoveItem={(id, parentId) => dispatch({ type: 'MOVE_TREE_ITEM', id, parentId })}
         onDeleteAllWorkspaces={deleteAllWorkspaces}
         persistStatus={persistStatus}
         onExportAll={handleExportAll}

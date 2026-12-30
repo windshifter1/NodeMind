@@ -1,22 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
+  FolderPlus,
   PanelLeft,
   PanelLeftClose,
-  Pencil,
   Plus,
   Search,
   Settings,
-  SlidersHorizontal,
-  Trash2,
   X,
 } from 'lucide-react';
 import { PRODUCT_NAME } from '@/lib/brand';
 import WorkspaceIcon from '@/components/shell/WorkspaceIcon';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { CanvasSearchField, IconButton } from '@/ui';
-
-const LONG_PRESS_MS = 420;
+import { BranchedMenu } from '@/react-bits';
+import {
+  ancestorIds,
+  buildCanvasTree,
+  filterCanvasTree,
+} from '@/lib/canvasTree';
 
 function PushSidebarSearchToggle({ searchOpen, onToggle }) {
   return (
@@ -61,123 +62,6 @@ function PushSidebarSettingsOrb({ onClick }) {
   );
 }
 
-function PushWorkspaceRow({ ws, active, onSelect, onEdit, onDelete, onCloseDrawer }) {
-  const timerRef = useRef(0);
-  const longPressRef = useRef(false);
-  const [menu, setMenu] = useState(null);
-
-  const clearTimer = () => {
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = 0;
-    }
-  };
-
-  const openMenuAt = (clientX, clientY) => {
-    longPressRef.current = true;
-    setMenu({ x: clientX, y: clientY });
-  };
-
-  return (
-    <>
-      <div className={`nm-sidebar__row ${active ? 'nm-sidebar__row--on' : ''}`}>
-        <button
-          type="button"
-          title={ws.name}
-          className={`nm-sidebar__item ${active ? 'nm-sidebar__item--on' : ''}`}
-          onPointerDown={(event) => {
-            longPressRef.current = false;
-            clearTimer();
-            const { clientX, clientY } = event;
-            timerRef.current = window.setTimeout(() => openMenuAt(clientX, clientY), LONG_PRESS_MS);
-          }}
-          onPointerUp={() => {
-            clearTimer();
-          }}
-          onPointerCancel={() => {
-            clearTimer();
-          }}
-          onClick={() => {
-            if (longPressRef.current) {
-              longPressRef.current = false;
-              return;
-            }
-            if (!active) emitTutorial('workspace.switch');
-            onSelect?.(ws.id);
-            onCloseDrawer?.();
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            openMenuAt(event.clientX, event.clientY);
-          }}
-        >
-          <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />
-          <span>{ws.name}</span>
-        </button>
-      </div>
-      {menu ? (
-        <WorkspaceGlassMenu
-          x={menu.x}
-          y={menu.y}
-          name={ws.name}
-          onRename={() => {
-            onEdit?.(ws.id);
-            emitTutorial('workspace.edit.open');
-            onCloseDrawer?.();
-            setMenu(null);
-          }}
-          onDelete={() => {
-            onDelete?.(ws);
-            onCloseDrawer?.();
-            setMenu(null);
-          }}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function WorkspaceGlassMenu({ x, y, name, onRename, onDelete, onClose }) {
-  useEffect(() => {
-    const close = (event) => {
-      if (event.target instanceof Element && event.target.closest('.nm-sidebar__glass-menu')) return;
-      onClose?.();
-    };
-    window.addEventListener('pointerdown', close, true);
-    return () => window.removeEventListener('pointerdown', close, true);
-  }, [onClose]);
-
-  const left = Math.min(Math.max(12, x - 8), window.innerWidth - 220);
-  const top = Math.min(Math.max(12, y - 12), window.innerHeight - 160);
-
-  const menu = (
-    <div
-      className="nm-sidebar__glass-menu nm-mobile__chrome"
-      role="menu"
-      aria-label={`${name} actions`}
-      style={{ left, top }}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <button type="button" role="menuitem" className="nm-sidebar__glass-menu-item" onClick={onRename}>
-        <Pencil size={16} strokeWidth={1.75} />
-        <span>Rename</span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="nm-sidebar__glass-menu-item nm-sidebar__glass-menu-item--danger"
-        onClick={onDelete}
-      >
-        <Trash2 size={16} strokeWidth={1.75} />
-        <span>Delete</span>
-      </button>
-    </div>
-  );
-
-  return typeof document !== 'undefined' ? createPortal(menu, document.body) : menu;
-}
-
 function BrandMark({ className = '' }) {
   return (
     <svg
@@ -196,8 +80,37 @@ function BrandMark({ className = '' }) {
   );
 }
 
+function toMenuItems(nodes, drag) {
+  return nodes.map((node) => {
+    const children = toMenuItems(node.children || [], drag);
+    const item = {
+      value: node.id,
+      label: node.name,
+      kind: node.kind,
+      icon:
+        node.kind === 'canvas' ? (
+          <WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={1.75} />
+        ) : null,
+      onDragStart: (event) => drag.onDragStart(event, node.id),
+      onDragOver: (event) => drag.onDragOver(event, node.id),
+      onDrop: (event) => drag.onDrop(event, node.id),
+    };
+    if (node.kind === 'folder' || children.length) item.children = children;
+    return item;
+  });
+}
+
+function collectOpenIds(nodes, into = []) {
+  for (const node of nodes) {
+    if (node.kind === 'folder' || (node.children && node.children.length)) into.push(node.id);
+    if (node.children?.length) collectOpenIds(node.children, into);
+  }
+  return into;
+}
+
 export default function AppSidebar({
   workspaces = [],
+  folders = [],
   activeId,
   collapsed = false,
   overlay = false,
@@ -207,14 +120,26 @@ export default function AppSidebar({
   onClose,
   onSelect,
   onCreate,
-  onEdit,
-  onDelete,
+  onCreateFolder,
+  onMoveItem,
   onOpenSettings,
 }) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [openIds, setOpenIds] = useState([]);
+  const [dragging, setDragging] = useState(false);
   const searchInputRef = useRef(null);
+  const dragIdRef = useRef(null);
   const isDrawer = overlay || push;
+
+  useEffect(() => {
+    const end = () => {
+      dragIdRef.current = null;
+      setDragging(false);
+    };
+    window.addEventListener('dragend', end);
+    return () => window.removeEventListener('dragend', end);
+  }, []);
 
   useEffect(() => {
     if (!isDrawer || !open) return undefined;
@@ -259,15 +184,54 @@ export default function AppSidebar({
     };
   }, [push, searchOpen]);
 
+  useEffect(() => {
+    const parents = ancestorIds(activeId, workspaces, folders);
+    if (!parents.length) return;
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      parents.forEach((id) => next.add(id));
+      return next.size === prev.length ? prev : [...next];
+    });
+  }, [activeId, workspaces, folders]);
+
   const railCollapsed = collapsed && !isDrawer;
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return workspaces;
-    return workspaces.filter((ws) => String(ws.name || '').toLowerCase().includes(q));
-  }, [workspaces, query]);
+  const tree = useMemo(() => buildCanvasTree(workspaces, folders), [workspaces, folders]);
+  const filteredTree = useMemo(() => filterCanvasTree(tree, query), [tree, query]);
+  const visibleOpenIds = query.trim() ? collectOpenIds(filteredTree) : openIds;
 
   const closeIfDrawer = () => {
     if (isDrawer) onClose?.();
+  };
+
+  const drag = {
+    onDragStart: (event, id) => {
+      dragIdRef.current = id;
+      setDragging(true);
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', id);
+    },
+    onDragOver: (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    },
+      onDrop: (event, parentId) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = dragIdRef.current || event.dataTransfer.getData('text/plain');
+      dragIdRef.current = null;
+      setDragging(false);
+      if (!id || id === parentId) return;
+      onMoveItem?.(id, parentId);
+      setOpenIds((prev) => (prev.includes(parentId) ? prev : [...prev, parentId]));
+    },
+  };
+
+  const menuItems = toMenuItems(filteredTree, drag);
+
+  const selectCanvas = (id) => {
+    if (id !== activeId) emitTutorial('workspace.switch');
+    onSelect?.(id);
+    closeIfDrawer();
   };
 
   return (
@@ -342,71 +306,80 @@ export default function AppSidebar({
         ) : null}
 
         {push ? null : <div className="nm-sidebar__label">Canvases</div>}
-        <nav className="nm-sidebar__nav" aria-label="Canvases">
-          {filtered.map((ws) => {
-            const active = ws.id === activeId;
-            if (push) {
-              return (
-                <PushWorkspaceRow
-                  key={ws.id}
-                  ws={ws}
-                  active={active}
-                  onSelect={onSelect}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                  onCloseDrawer={closeIfDrawer}
-                />
-              );
-            }
-            return (
-              <div
+        <nav
+          className="nm-sidebar__nav"
+          aria-label="Canvases"
+          onDragOver={(event) => {
+            event.preventDefault();
+          }}
+          onDrop={(event) => {
+            if (event.target !== event.currentTarget) return;
+            event.preventDefault();
+            const id = dragIdRef.current || event.dataTransfer.getData('text/plain');
+            dragIdRef.current = null;
+            setDragging(false);
+            if (id) onMoveItem?.(id, null);
+          }}
+        >
+          {railCollapsed ? (
+            workspaces.map((ws) => (
+              <button
                 key={ws.id}
-                className={`nm-sidebar__row ${active ? 'nm-sidebar__row--on' : ''}`}
+                type="button"
+                className={`nm-sidebar__item ${ws.id === activeId ? 'nm-sidebar__item--on' : ''}`}
+                title={ws.name}
+                onClick={() => selectCanvas(ws.id)}
               >
-                <button
-                  type="button"
-                  className={`nm-sidebar__item ${active ? 'nm-sidebar__item--on' : ''}`}
-                  title={ws.name}
-                  onClick={() => {
-                    if (ws.id !== activeId) emitTutorial('workspace.switch');
-                    onSelect?.(ws.id);
-                    closeIfDrawer();
-                  }}
-                >
-                  <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />
-                  <span>{ws.name}</span>
-                </button>
-                <div className="nm-sidebar__tools">
-                  <button
-                    type="button"
-                    className="nm-sidebar__edit"
-                    data-onboarding={active ? 'workspace-edit' : undefined}
-                    title="Edit canvas"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit?.(ws.id);
-                      emitTutorial('workspace.edit.open');
-                      closeIfDrawer();
-                    }}
-                  >
-                    <SlidersHorizontal size={14} strokeWidth={1.75} />
-                  </button>
-                  <button
-                    type="button"
-                    className="nm-sidebar__delete"
-                    title="Delete canvas"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete?.(ws);
-                      closeIfDrawer();
-                    }}
-                  >
-                    <Trash2 size={14} strokeWidth={1.75} />
-                  </button>
-                </div>
+                <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />
+                <span>{ws.name}</span>
+              </button>
+            ))
+          ) : (
+            <>
+            {dragging ? (
+              <div
+                className="nm-sidebar__root-drop"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const id = dragIdRef.current || event.dataTransfer.getData('text/plain');
+                  dragIdRef.current = null;
+                  setDragging(false);
+                  if (id) onMoveItem?.(id, null);
+                }}
+              >
+                Drop here to move to the top level
               </div>
-            );
-          })}
+            ) : null}
+            <BranchedMenu
+              className="nm-sidebar__tree"
+              items={menuItems}
+              active={activeId}
+              openIds={visibleOpenIds}
+              onToggle={(id, nextOpen) => {
+                setOpenIds((prev) => {
+                  const next = new Set(prev);
+                  if (nextOpen) next.add(id);
+                  else next.delete(id);
+                  return [...next];
+                });
+              }}
+              onSelect={(id, item) => {
+                if (item?.kind === 'folder') return;
+                selectCanvas(id);
+              }}
+              color="var(--nm-text)"
+              accentColor="var(--nm-text)"
+              lineColor="var(--nm-border-strong)"
+              width={220}
+              rowHeight={32}
+              indent={28}
+              trunk={10}
+              radius={8}
+              fontSize={13}
+            />
+            </>
+          )}
         </nav>
 
         {push ? (
@@ -440,6 +413,18 @@ export default function AppSidebar({
               >
                 <Plus size={16} strokeWidth={1.75} />
                 <span>New canvas</span>
+              </button>
+              <button
+                type="button"
+                className="nm-sidebar__item"
+                title="New folder"
+                onClick={() => {
+                  onCreateFolder?.();
+                  closeIfDrawer();
+                }}
+              >
+                <FolderPlus size={16} strokeWidth={1.75} />
+                <span>New folder</span>
               </button>
             </div>
 

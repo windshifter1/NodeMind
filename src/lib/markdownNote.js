@@ -104,6 +104,73 @@ export function renderNoteMarkdown(content) {
   return restoreMath(html, blocks);
 }
 
+export function renderNoteMarkdownInline(content) {
+  const { text, blocks } = protectMath(content);
+  const html = md.renderInline(text);
+  return restoreMath(html, blocks);
+}
+
+const TASK_LINE = /^(\s*)([-*+])\s+\[([ xX])\](?:[ \t]+(.*)|[ \t]*)$/;
+const TASK_MARK = /^(\s*[-*+]\s+\[)([ xX])(\].*)$/;
+
+function isFenceLine(line) {
+  return /^\s*```/.test(line);
+}
+
+/** Split note Markdown into rendered chunks and `- [ ]` / `- [x]` task rows. */
+export function parseNoteMarkdownBlocks(content) {
+  const lines = String(content || '').split('\n');
+  const blocks = [];
+  const pending = [];
+  let fence = false;
+  let taskIndex = 0;
+
+  const flush = () => {
+    if (!pending.length) return;
+    blocks.push({ type: 'markdown', text: pending.join('\n') });
+    pending.length = 0;
+  };
+
+  for (const line of lines) {
+    if (isFenceLine(line)) fence = !fence;
+    const match = !fence ? line.match(TASK_LINE) : null;
+    if (!match) {
+      pending.push(line);
+      continue;
+    }
+    flush();
+    blocks.push({
+      type: 'task',
+      index: taskIndex,
+      checked: match[3] !== ' ',
+      text: match[4] || '',
+      indent: match[1].replace(/\t/g, '  ').length,
+    });
+    taskIndex += 1;
+  }
+  flush();
+  return blocks;
+}
+
+/** Flip the nth task marker, writing `- [ ]` or `- [x]`. */
+export function setMarkdownTaskChecked(content, taskIndex, checked) {
+  const lines = String(content || '').split('\n');
+  let fence = false;
+  let seen = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (isFenceLine(lines[i])) fence = !fence;
+    if (fence) continue;
+    const match = lines[i].match(TASK_MARK);
+    if (!match) continue;
+    if (seen === taskIndex) {
+      lines[i] = `${match[1]}${checked ? 'x' : ' '}${match[3]}`;
+      return lines.join('\n');
+    }
+    seen += 1;
+  }
+  return String(content || '');
+}
+
 export function extractTagsFromMarkdown(content) {
   const tags = new Set();
   const re = /(^|\s)#([A-Za-z][\w/-]*)/g;

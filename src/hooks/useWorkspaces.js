@@ -36,6 +36,13 @@ import {
   requestPersistentStorage,
   saveWorkspaceDocument,
 } from '@/lib/workspaceStore';
+import {
+  normalizeFolders,
+  normalizeParentId,
+  reparentChildren,
+  sanitizeTree,
+  wouldCreateCycle,
+} from '@/lib/canvasTree';
 
 function ensureSlottedCapacity(host, inputSlot) {
   if (isSubstituteNode(host)) return ensureSubstituteSlotCapacity(host, inputSlot);
@@ -71,6 +78,7 @@ function newWorkspace({
     backgroundArt,
     originId,
     activeLayer,
+    parentId,
 } = {}) {
   return {
     id: uid('w'),
@@ -87,12 +95,13 @@ function newWorkspace({
     backgroundArt: normalizeBackgroundArt(backgroundArt),
     originId: typeof originId === 'string' && originId ? originId : null,
     activeLayer: activeLayer === 'draw' ? 'draw' : 'nodes',
+    parentId: normalizeParentId(parentId),
   };
 }
 
 function createEmptyDocument() {
   const ws = newWorkspace({ name: 'My Canvas' });
-  return { workspaces: [ws], activeId: ws.id };
+  return { workspaces: [ws], folders: [], activeId: ws.id };
 }
 
 export function normalizeDocument(raw) {
@@ -103,11 +112,14 @@ export function normalizeDocument(raw) {
       backgroundArt: normalizeBackgroundArt(ws.backgroundArt),
       originId: typeof ws.originId === 'string' && ws.originId ? ws.originId : null,
       activeLayer: ws.activeLayer === 'draw' ? 'draw' : 'nodes',
+      parentId: normalizeParentId(ws.parentId),
     }));
-    const activeId = workspaces.some((w) => w.id === raw.activeId)
+    const folders = normalizeFolders(raw.folders);
+    const tree = sanitizeTree(workspaces, folders);
+    const activeId = tree.workspaces.some((w) => w.id === raw.activeId)
       ? raw.activeId
-      : workspaces[0].id;
-    return { workspaces, activeId };
+      : tree.workspaces[0].id;
+    return { workspaces: tree.workspaces, folders: tree.folders, activeId };
   }
   return createEmptyDocument();
 }
@@ -120,14 +132,14 @@ function withActiveGraph(state, fn) {
 }
 
 function placeholderDocument() {
-  return { workspaces: [], activeId: null };
+  return { workspaces: [], folders: [], activeId: null };
 }
 
 function reducer(state, action) {
   switch (action.type) {
     case 'HYDRATE':
       return action.state && Array.isArray(action.state.workspaces)
-        ? action.state
+        ? { ...action.state, folders: Array.isArray(action.state.folders) ? action.state.folders : [] }
         : normalizeDocument(action.state);
     case 'ADD_WORKSPACE': {
       const ws = newWorkspace({
@@ -144,10 +156,65 @@ function reducer(state, action) {
         backgroundArt: action.workspace?.backgroundArt,
         originId: action.workspace?.originId,
         activeLayer: action.workspace?.activeLayer,
+        parentId: action.workspace?.parentId,
       });
       if (action.workspace?.id) ws.id = action.workspace.id;
       const workspaces = action.prepend ? [ws, ...state.workspaces] : [...state.workspaces, ws];
-      return { workspaces, activeId: action.activate === false ? state.activeId : ws.id };
+      return {
+        ...state,
+        workspaces,
+        activeId: action.activate === false ? state.activeId : ws.id,
+      };
+    }
+    case 'ADD_FOLDER': {
+      const folder = {
+        id: uid('f'),
+        name: String(action.name || 'Folder').trim().slice(0, 80) || 'Folder',
+        parentId: normalizeParentId(action.parentId),
+      };
+      return { ...state, folders: [...(state.folders || []), folder] };
+    }
+    case 'UPDATE_FOLDER':
+      return {
+        ...state,
+        folders: (state.folders || []).map((folder) =>
+          folder.id === action.id
+            ? {
+                ...folder,
+                ...action.patch,
+                name: String(action.patch?.name ?? folder.name).trim().slice(0, 80) || folder.name,
+              }
+            : folder
+        ),
+      };
+    case 'DELETE_FOLDER': {
+      const folders = state.folders || [];
+      const folder = folders.find((item) => item.id === action.id);
+      if (!folder) return state;
+      const moved = reparentChildren(state.workspaces, folders, folder.id, folder.parentId);
+      return {
+        ...state,
+        workspaces: moved.workspaces,
+        folders: moved.folders.filter((item) => item.id !== folder.id),
+      };
+    }
+    case 'MOVE_TREE_ITEM': {
+      const folders = state.folders || [];
+      const parentId = normalizeParentId(action.parentId);
+      if (wouldCreateCycle(action.id, parentId, state.workspaces, folders)) return state;
+      if (folders.some((folder) => folder.id === action.id)) {
+        return {
+          ...state,
+          folders: folders.map((folder) => (folder.id === action.id ? { ...folder, parentId } : folder)),
+        };
+      }
+      if (!state.workspaces.some((workspace) => workspace.id === action.id)) return state;
+      return {
+        ...state,
+        workspaces: state.workspaces.map((workspace) =>
+          workspace.id === action.id ? { ...workspace, parentId } : workspace
+        ),
+      };
     }
     case 'IMPORT_WORKSPACES': {
       const incoming = (action.workspaces || [])
@@ -168,11 +235,13 @@ function reducer(state, action) {
               backgroundArt: raw.backgroundArt,
               originId: raw.originId,
               activeLayer: raw.activeLayer,
+              parentId: raw.parentId,
             })
           )
         );
       if (!incoming.length) return state;
       return {
+        ...state,
         workspaces: [...state.workspaces, ...incoming],
         activeId: incoming[0].id,
       };
@@ -199,13 +268,15 @@ function reducer(state, action) {
         terminal: normalizeTerminal(action.terminal),
       }));
     case 'DELETE_WORKSPACE': {
-      const remaining = state.workspaces.filter((w) => w.id !== action.id);
+      const target = state.workspaces.find((w) => w.id === action.id);
+      const moved = reparentChildren(state.workspaces, state.folders || [], action.id, target?.parentId);
+      const remaining = moved.workspaces.filter((w) => w.id !== action.id);
       if (remaining.length === 0) {
         const ws = newWorkspace({ name: 'My Canvas' });
-        return { workspaces: [ws], activeId: ws.id };
+        return { workspaces: [ws], folders: moved.folders, activeId: ws.id };
       }
       const activeId = state.activeId === action.id ? remaining[0].id : state.activeId;
-      return { workspaces: remaining, activeId };
+      return { ...state, workspaces: remaining, folders: moved.folders, activeId };
     }
     case 'DELETE_WORKSPACES_BY_PREFIX': {
       const prefix = String(action.prefix || '');
@@ -214,16 +285,16 @@ function reducer(state, action) {
       if (remaining.length === state.workspaces.length) return state;
       if (remaining.length === 0) {
         const ws = newWorkspace({ name: 'My Canvas' });
-        return { workspaces: [ws], activeId: ws.id };
+        return { workspaces: [ws], folders: state.folders || [], activeId: ws.id };
       }
       const activeId = remaining.some((w) => w.id === state.activeId)
         ? state.activeId
         : remaining[0].id;
-      return { workspaces: remaining, activeId };
+      return { ...state, workspaces: remaining, activeId };
     }
     case 'RESET_ALL_WORKSPACES': {
       const ws = newWorkspace({ name: 'My Canvas' });
-      return { workspaces: [ws], activeId: ws.id };
+      return { workspaces: [ws], folders: [], activeId: ws.id };
     }
     case 'UPDATE_WORKSPACE_META':
       return {

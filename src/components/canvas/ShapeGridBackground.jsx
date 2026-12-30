@@ -27,6 +27,9 @@ function hexToRgba(color, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+const playedWorkspaces = new Set();
+let introSerial = 0;
+
 function readGridColors() {
   return {
     line: readToken('--nm-grid-line', '#a19e98'),
@@ -36,13 +39,46 @@ function readGridColors() {
 
 /**
  * Pan-synced React Bits Shape Grid.
- * Keeps the library glow, trail, and vignette; product settings stay
- * direction none, no click cascade, trail 0.1s.
+ * Keeps the pointer glow and trail. The intro pulse and ripples play once
+ * when the page loads and once when a workspace is first opened.
  */
-export default function ShapeGridBackground({ pan = { x: 0, y: 0 }, zoom = 1, paused = false }) {
+export default function ShapeGridBackground({
+  pan = { x: 0, y: 0 },
+  zoom = 1,
+  paused = false,
+  workspaceId = '',
+}) {
   const [colors, setColors] = useState(readGridColors);
   const reduced = prefersReducedMotion();
   const z = zoom || 1;
+  const [introRun, setIntroRun] = useState(0);
+
+  useEffect(() => {
+    if (reduced) {
+      setIntroRun(0);
+      return undefined;
+    }
+    if (!workspaceId || playedWorkspaces.has(workspaceId)) {
+      setIntroRun(0);
+      return undefined;
+    }
+    playedWorkspaces.add(workspaceId);
+    const claimedAt = Date.now();
+    introSerial += 1;
+    setIntroRun(introSerial);
+    const timer = window.setTimeout(() => setIntroRun(0), 1400);
+    return () => {
+      window.clearTimeout(timer);
+      // A mount that ends before the ripple can paint must not consume the one allowed play.
+      if (Date.now() - claimedAt < 80) playedWorkspaces.delete(workspaceId);
+    };
+  }, [workspaceId, reduced]);
+
+  useEffect(() => {
+    if (!introRun) return undefined;
+    const timer = window.setTimeout(() => setIntroRun(0), 1400);
+    return () => window.clearTimeout(timer);
+  }, [introRun]);
 
   useEffect(() => {
     const sync = () => setColors(readGridColors());
@@ -72,7 +108,8 @@ export default function ShapeGridBackground({ pan = { x: 0, y: 0 }, zoom = 1, pa
       glow={0.35}
       fade={CANVAS_EDGE_FADE}
       clickCascade={false}
-      intro={!reduced}
+      intro={introRun > 0 && !reduced}
+      introKey={String(introRun)}
       paused={paused || reduced}
       offsetX={-(pan?.x || 0)}
       offsetY={-(pan?.y || 0)}

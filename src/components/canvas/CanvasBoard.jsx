@@ -79,6 +79,7 @@ export default function CanvasBoard({
   mathInputBlockedIds = null,
   socketHint = null,
   drawMode = false,
+  workspaceId = '',
   backgroundArt = null,
   onBackgroundArtChange,
   edgeAwareLayout = false,
@@ -502,6 +503,20 @@ export default function CanvasBoard({
     },
     [updateDraggedEdges]
   );
+
+  useLayoutEffect(() => {
+    const session = resizingRef.current;
+    if (!session?.nextW || !session?.nextH) return;
+    const el = boardRef.current?.querySelector(`[data-note-node="${session.nodeId}"]`);
+    if (el) {
+      el.classList.add('is-resizing');
+      el.style.transition = 'none';
+      el.style.width = `${session.nextW}px`;
+      el.style.height = `${session.nextH}px`;
+    }
+    const node = nodesRef.current.find((n) => n.id === session.nodeId);
+    if (node) updateDraggedEdges(new Map([[node.id, { id: node.id, x: node.x, y: node.y }]]));
+  });
 
   useLayoutEffect(() => {
     if (!draggingNodeRef.current) return;
@@ -1013,6 +1028,10 @@ export default function CanvasBoard({
         startW,
         startH,
       };
+      if (el) {
+        el.classList.add('is-resizing');
+        el.style.transition = 'none';
+      }
       resizingRef.current = session;
       setResizing(session);
       onBringToFront?.(nodeId);
@@ -1032,17 +1051,27 @@ export default function CanvasBoard({
       const height = clampNodeHeight(session.startH + dh);
       const el = boardRef.current?.querySelector(`[data-note-node="${session.nodeId}"]`);
       if (el) {
+        el.classList.add('is-resizing');
+        el.style.transition = 'none';
         el.style.width = `${width}px`;
         el.style.height = `${height}px`;
       }
       session.nextW = width;
       session.nextH = height;
+      const node = nodesRef.current.find((n) => n.id === session.nodeId);
+      if (node) updateDraggedEdges(new Map([[node.id, { id: node.id, x: node.x, y: node.y }]]));
     };
     const onUp = () => {
       const session = resizingRef.current;
+      const el = session
+        ? boardRef.current?.querySelector(`[data-note-node="${session.nodeId}"]`)
+        : null;
       if (session?.nextW && session?.nextH) {
         onUpdateNode(session.nodeId, { width: session.nextW, height: session.nextH });
         notifyLayoutChange();
+      } else if (el) {
+        el.classList.remove('is-resizing');
+        el.style.transition = '';
       }
       resizingRef.current = null;
       setResizing(null);
@@ -1055,7 +1084,7 @@ export default function CanvasBoard({
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [resizing, onUpdateNode, notifyLayoutChange]);
+  }, [resizing, onUpdateNode, notifyLayoutChange, updateDraggedEdges]);
 
   useEffect(() => {
     const next = new Set(edges.map((edge) => edge.id));
@@ -1462,7 +1491,7 @@ export default function CanvasBoard({
         ...boardBackground,
       }}
     >
-      <ShapeGridBackground pan={pan} zoom={zoom} paused={drawMode} />
+      <ShapeGridBackground pan={pan} zoom={zoom} paused={drawMode} workspaceId={workspaceId} />
       <OriginFlags
         nodes={nodes}
         originId={originId}

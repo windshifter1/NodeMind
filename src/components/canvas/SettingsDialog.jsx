@@ -7,10 +7,12 @@ import {
   Monitor,
   Moon,
   RotateCcw,
+  SlidersHorizontal,
   Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { descendantIds } from '@/lib/canvasTree';
 import OptionHelpRow from './OptionHelpRow';
 import {
   readOnboardingReplayPending,
@@ -31,12 +33,21 @@ import {
   SettingsSegmented,
 } from '@/components/settings/SettingsChrome';
 
+function parentChoices(id, workspaces, folders) {
+  const blocked = new Set([id, ...descendantIds(id, workspaces, folders)]);
+  return [
+    ...folders.filter((folder) => !blocked.has(folder.id)).map((folder) => ({ id: folder.id, label: folder.name })),
+    ...workspaces.filter((ws) => !blocked.has(ws.id)).map((ws) => ({ id: ws.id, label: ws.name })),
+  ];
+}
+
 const REPLAY_HELP =
   'Resets the first-run flag. After the tour shows again, this option turns itself off automatically.';
 
 const NAV = [
   { id: 'style', label: 'Appearance', icon: Sun, group: 'Preferences' },
   { id: 'a11y', label: 'Accessibility', icon: Eye, group: 'Preferences' },
+  { id: 'workspace', label: 'Workspace settings', icon: SlidersHorizontal, group: 'Workspace' },
   { id: 'data', label: 'Data & backup', icon: Database, group: 'Workspace' },
   { id: 'help', label: 'Help', icon: RotateCcw, group: 'Workspace' },
   { id: 'danger', label: 'Danger zone', icon: AlertTriangle, group: 'Workspace', danger: true },
@@ -54,6 +65,15 @@ export default function SettingsDialog({
   a11yContrast = 'default',
   onA11yContrastChange,
   workspaceCount = 1,
+  workspaces = [],
+  folders = [],
+  activeWorkspaceId = '',
+  onEditWorkspace,
+  onDeleteWorkspace,
+  onCreateFolder,
+  onRenameFolder,
+  onDeleteFolder,
+  onMoveItem,
   onDeleteAllWorkspaces,
   persistStatus = {},
   onExportAll,
@@ -66,6 +86,8 @@ export default function SettingsDialog({
   const [navQuery, setNavQuery] = useState('');
   const [replayPending, setReplayPending] = useState(() => readOnboardingReplayPending());
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [managedId, setManagedId] = useState(activeWorkspaceId);
+  const [folderName, setFolderName] = useState('');
   const [estimate, setEstimate] = useState(null);
   const backupInputRef = useRef(null);
 
@@ -74,7 +96,8 @@ export default function SettingsDialog({
     setReplayPending(readOnboardingReplayPending());
     setConfirmWipe(false);
     setNavQuery('');
-  }, [open]);
+    setManagedId(activeWorkspaceId);
+  }, [open, activeWorkspaceId]);
 
   useEffect(() => {
     if (!open || section !== 'data') return undefined;
@@ -215,6 +238,133 @@ export default function SettingsDialog({
                   onChange={onA11yContrastChange}
                 />
               </SettingsRow>
+            </SettingsSection>
+          </SettingsPage>
+        )}
+
+        {section === 'workspace' && (
+          <SettingsPage
+            title="Workspace settings"
+            description="Edit or delete a canvas, and arrange canvases and folders."
+          >
+            <SettingsSection title="Canvas">
+              <SettingsRow label="Canvas" description="Choose which canvas to edit or delete.">
+                <select
+                  className="nm-settings-input"
+                  value={workspaces.some((ws) => ws.id === managedId) ? managedId : activeWorkspaceId}
+                  onChange={(e) => setManagedId(e.target.value)}
+                >
+                  {workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.name}
+                    </option>
+                  ))}
+                </select>
+              </SettingsRow>
+              <SettingsRow label="Edit canvas" description="Name, colour, icon, and layout.">
+                <button
+                  type="button"
+                  data-onboarding="workspace-edit"
+                  className="nm-settings-segmented__btn"
+                  onClick={() => {
+                    const id = workspaces.some((ws) => ws.id === managedId) ? managedId : activeWorkspaceId;
+                    onEditWorkspace?.(id);
+                    emitTutorial('workspace.edit.open');
+                  }}
+                >
+                  Edit canvas
+                </button>
+              </SettingsRow>
+              <SettingsRow label="Delete canvas" description="Removes the canvas and its nodes.">
+                <button
+                  type="button"
+                  className="nm-settings-segmented__btn"
+                  onClick={() => {
+                    const ws = workspaces.find((item) => item.id === managedId) || workspaces.find((item) => item.id === activeWorkspaceId);
+                    if (ws) onDeleteWorkspace?.(ws);
+                  }}
+                >
+                  Delete canvas
+                </button>
+              </SettingsRow>
+            </SettingsSection>
+
+            <SettingsSection title="Folders">
+              <SettingsRow label="New folder" description="Folders group canvases and other folders. They use a bold name and no icon.">
+                <div className="flex gap-2">
+                  <input
+                    className="nm-settings-input"
+                    value={folderName}
+                    placeholder="Folder name"
+                    onChange={(e) => setFolderName(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="nm-settings-segmented__btn"
+                    onClick={() => {
+                      onCreateFolder?.(folderName.trim() || 'Folder');
+                      setFolderName('');
+                    }}
+                  >
+                    Create
+                  </button>
+                </div>
+              </SettingsRow>
+              {folders.map((folder) => (
+                <SettingsRow key={folder.id} label={folder.name} description="Rename, nest, or remove this folder. Canvases inside move up a level.">
+                  <div className="flex flex-col gap-2">
+                    <input
+                      className="nm-settings-input"
+                      defaultValue={folder.name}
+                      aria-label={`Rename ${folder.name}`}
+                      onBlur={(e) => {
+                        const next = e.target.value.trim();
+                        if (next && next !== folder.name) onRenameFolder?.(folder.id, next);
+                      }}
+                    />
+                    <select
+                      className="nm-settings-input"
+                      value={folder.parentId || ''}
+                      aria-label={`Parent of ${folder.name}`}
+                      onChange={(e) => onMoveItem?.(folder.id, e.target.value || null)}
+                    >
+                      <option value="">Top level</option>
+                      {parentChoices(folder.id, workspaces, folders).map((choice) => (
+                        <option key={choice.id} value={choice.id}>
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="nm-settings-segmented__btn"
+                      onClick={() => onDeleteFolder?.(folder)}
+                    >
+                      Delete folder
+                    </button>
+                  </div>
+                </SettingsRow>
+              ))}
+            </SettingsSection>
+
+            <SettingsSection title="Nesting">
+              {workspaces.map((ws) => (
+                <SettingsRow key={ws.id} label={ws.name} description="Place this canvas under a folder or another canvas.">
+                  <select
+                    className="nm-settings-input"
+                    value={ws.parentId || ''}
+                    aria-label={`Parent of ${ws.name}`}
+                    onChange={(e) => onMoveItem?.(ws.id, e.target.value || null)}
+                  >
+                    <option value="">Top level</option>
+                    {parentChoices(ws.id, workspaces, folders).map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {choice.label}
+                      </option>
+                    ))}
+                  </select>
+                </SettingsRow>
+              ))}
             </SettingsSection>
           </SettingsPage>
         )}

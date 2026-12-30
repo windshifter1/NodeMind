@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import NoteNode from './NoteNode';
+import { TargetCursor } from '@/react-bits';
 import NodeTypeMenu from './NodeTypeMenu';
 import ShapeGridBackground, { CANVAS_EDGE_FADE } from './ShapeGridBackground';
 import { shapeGridFadeMask } from './ShapeGrid';
@@ -133,6 +134,13 @@ export default function CanvasBoard({
   const pickerOpenRef = useRef(false);
   pickerOpenRef.current = !!nodePicker;
   const nodeDragMovedRef = useRef(false);
+  const [textEditNodeId, setTextEditNodeId] = useState(null);
+  const handleTextEditChange = useCallback((nodeId, editing) => {
+    setTextEditNodeId((current) => {
+      if (editing) return nodeId;
+      return current === nodeId ? null : current;
+    });
+  }, []);
   const dragReleaseRef = useRef(null);
   const draggingNodeRef = useRef(null);
 
@@ -1677,6 +1685,7 @@ export default function CanvasBoard({
             onStartNodeDrag={startNodeDrag}
             onStartNodeResize={startNodeResize}
             onMaximize={onMaximizeNode}
+            onTextEditChange={handleTextEditChange}
             onStartConnect={startConnect}
             onOpenEdit={onOpenEdit}
             onRequestMobileComposer={onRequestMobileComposer}
@@ -1761,6 +1770,16 @@ export default function CanvasBoard({
           </span>
         </div>
       )}
+      <TargetCursor
+        container={boardRef}
+        targetSelector=".nm-node-target"
+        cursorColor="var(--nm-text)"
+        cursorColorOnTarget="var(--nm-text)"
+        blendMode="normal"
+        paused={drawMode || !!textEditNodeId}
+        hideDefaultCursor={!drawMode && !textEditNodeId}
+        showLabel
+      />
     </div>
   );
 }

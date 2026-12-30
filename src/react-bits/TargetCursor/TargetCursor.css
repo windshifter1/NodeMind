@@ -1,0 +1,44 @@
+.target-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+.target-cursor__corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  transform-origin: 0 0;
+  will-change: transform;
+  filter: drop-shadow(0 0 0.7px var(--nm-canvas, #dbd6cf)) drop-shadow(0 0 1.2px var(--nm-canvas, #dbd6cf));
+}
+
+.target-cursor__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  will-change: transform;
+  box-shadow: 0 0 0 1px var(--nm-canvas, #dbd6cf);
+}
+
+.target-cursor__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform, opacity;
+  text-shadow:
+    0 0 2px var(--nm-canvas, #dbd6cf),
+    0 1px 0 var(--nm-canvas, #dbd6cf);
+}

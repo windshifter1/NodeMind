@@ -193,7 +193,9 @@ export default function NoteNode({
   hasInboundNumber = false,
   dimmed = false,
   onMaximize,
+  onTextEditChange,
 }) {
+  const nodeRef = useRef(null);
   const mathView = isMathNode(node) ? getMathView(node) : null;
   const bodyCollapsed = isNodeBodyCollapsed(node);
   const bodySlots = useMemo(() => {
@@ -216,6 +218,10 @@ export default function NoteNode({
   const titleInputRef = useRef(null);
   const lastTitleTapRef = useRef(0);
   const [editingTitle, setEditingTitle] = useState(false);
+  const [editingBody, setEditingBody] = useState(false);
+  const [finePointer, setFinePointer] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
   const noteTitle = (target) =>
     isNoteNode(target)
       ? splitNoteMarkdown(target.content, displayNodeTitle(target)).title
@@ -328,6 +334,28 @@ export default function NoteNode({
     return undefined;
   }, [editingTitle]);
 
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const update = () => setFinePointer(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!editingBody) return undefined;
+    const area = textareaRef.current;
+    if (!area) return undefined;
+    area.focus();
+    return undefined;
+  }, [editingBody]);
+
+  useEffect(() => {
+    const editing = editingTitle || editingBody;
+    onTextEditChange?.(node.id, editing);
+    return () => onTextEditChange?.(node.id, false);
+  }, [editingTitle, editingBody, node.id, onTextEditChange]);
+
   const cancelTitleEdit = () => {
     setTitleDraft(noteTitle(node));
     setEditingTitle(false);
@@ -352,15 +380,36 @@ export default function NoteNode({
       onRequestMobileComposer(node.id, 'title');
       return;
     }
+    setEditingBody(false);
     setTitleDraft(noteTitle(node));
     setEditingTitle(true);
+  };
+
+  const beginBodyEdit = () => {
+    onCancelNodeDrag?.();
+    if (onRequestMobileComposer) {
+      onRequestMobileComposer(node.id, 'content');
+      return;
+    }
+    if (!isNoteNode(node) || isRerouteNode(node)) {
+      const field = nodeRef.current?.querySelector('textarea, input:not([type="checkbox"]):not([type="radio"])');
+      field?.focus();
+      return;
+    }
+    setEditingTitle(false);
+    setEditingBody(true);
+  };
+
+  const startLockedDrag = (e) => {
+    if (editingTitle || editingBody) return;
+    onStartNodeDrag?.(node.id, e, { armed: true });
   };
 
   const handleTitlePointerDown = (e) => {
     if (editingTitle) return;
     e.stopPropagation();
-    onCancelNodeDrag?.();
     if (onRequestMobileComposer) {
+      onCancelNodeDrag?.();
       const now = Date.now();
       const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
       if (selected || quickSecondTap) {
@@ -379,7 +428,7 @@ export default function NoteNode({
       return;
     }
     lastTitleTapRef.current = now;
-    onSelectNode?.(node.id, e);
+    startLockedDrag(e);
   };
 
   const handleTitleDoubleClick = (e) => {
@@ -392,11 +441,49 @@ export default function NoteNode({
 
   return (
     <div
+      ref={nodeRef}
       data-note-node={node.id}
       data-node-squircle={isRerouteNode(node) ? undefined : '1'}
       data-node-sized={storedHeight ? '1' : undefined}
       data-liquid-spawn={liquidSpawn ? '1' : undefined}
-      className="absolute select-none overflow-visible"
+      data-cursor-label={isRerouteNode(node) ? undefined : noteTitle(node)}
+      className={`absolute select-none overflow-visible${isRerouteNode(node) ? '' : ' nm-node-target'}`}
+      onFocusCapture={(e) => {
+        const field = e.target;
+        if (!(field instanceof HTMLElement)) return;
+        if (!field.matches('textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable="true"]')) return;
+        onTextEditChange?.(node.id, true);
+      }}
+      onBlurCapture={(e) => {
+        const field = e.target;
+        if (!(field instanceof HTMLElement)) return;
+        if (!field.matches('textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable="true"]')) return;
+        requestAnimationFrame(() => {
+          const active = document.activeElement;
+          const root = nodeRef.current;
+          const stillEditing =
+            root &&
+            active instanceof HTMLElement &&
+            root.contains(active) &&
+            active.matches('textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable="true"]');
+          if (stillEditing) return;
+          setEditingBody(false);
+          onTextEditChange?.(node.id, false);
+        });
+      }}
+      onDoubleClick={(e) => {
+        if (isRerouteNode(node) || onRequestMobileComposer) return;
+        if (e.target?.closest?.('button, [data-socket], .spring-check, .nm-note-title, textarea, input')) return;
+        e.preventDefault();
+        beginBodyEdit();
+      }}
+      onPointerDown={(e) => {
+        if (isRerouteNode(node) || !finePointer || editingTitle || editingBody) return;
+        if (e.target?.closest?.('button, input, textarea, select, a, [data-socket], .spring-check, [aria-label="Resize node"]')) return;
+        if (e.target?.closest?.('[data-node-body], .nm-note-title')) return;
+        e.stopPropagation();
+        startLockedDrag(e);
+      }}
       onContextMenu={(e) => {
         if (!isNoteNode(node) || isRerouteNode(node)) return;
         e.preventDefault();
@@ -571,7 +658,7 @@ export default function NoteNode({
           </button>
         ) : null}
 
-        {!isRerouteNode(node) ? (
+        {!isRerouteNode(node) && !finePointer ? (
           <button
             type="button"
             aria-label="Move node"
@@ -749,7 +836,7 @@ export default function NoteNode({
                   flex: '1 1 auto',
                   minHeight: 0,
                   height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT),
-                  overflow: selected && !onRequestMobileComposer ? 'hidden' : 'auto',
+                  overflow: editingBody && !onRequestMobileComposer ? 'hidden' : 'auto',
                 }
               : undefined
           }
@@ -763,12 +850,23 @@ export default function NoteNode({
               onRequestMobileComposer(node.id, 'content');
               return;
             }
+            if (editingBody) return;
+            if (finePointer) {
+              startLockedDrag(e);
+              return;
+            }
             onCancelNodeDrag?.();
             onSelectNode?.(node.id, e);
-            requestAnimationFrame(() => textareaRef.current?.focus());
+          }}
+          onDoubleClick={(e) => {
+            if (onRequestMobileComposer) return;
+            if (e.target?.closest?.('.spring-check')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            beginBodyEdit();
           }}
         >
-          {!selected || onRequestMobileComposer ? (
+          {!editingBody || onRequestMobileComposer ? (
             <NoteMarkdown
               content={noteParts?.body || ''}
               onTaskToggle={(taskIndex, checked) => {
@@ -800,6 +898,7 @@ export default function NoteNode({
                 overflow: storedHeight ? 'auto' : 'hidden',
               }}
               onPointerDown={(e) => e.stopPropagation()}
+              onBlur={() => setEditingBody(false)}
             />
           )}
         </div>

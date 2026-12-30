@@ -35,7 +35,7 @@ const hash = (i, j) => {
 
 const keyOf = (i, j) => (i + OFFSET) * 65536 + (j + OFFSET);
 
-const fadeMask = amount => {
+export const shapeGridFadeMask = amount => {
   if (amount <= 0) return 'none';
   const edge = amount * 26;
   const stops = [];
@@ -755,7 +755,7 @@ export default function ShapeGrid({
     engineRef.current?.redraw();
   });
 
-  const mask = fadeMask(clamp(fade, 0, 1));
+  const mask = shapeGridFadeMask(clamp(fade, 0, 1));
 
   return (
     <div

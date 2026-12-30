@@ -1,7 +1,8 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import NoteNode from './NoteNode';
 import NodeTypeMenu from './NodeTypeMenu';
-import ShapeGridBackground from './ShapeGridBackground';
+import ShapeGridBackground, { CANVAS_EDGE_FADE } from './ShapeGridBackground';
+import { shapeGridFadeMask } from './ShapeGrid';
 import OriginFlags from './OriginFlags';
 import { consumeNodePickerOpenSuppressed } from '@/lib/nodePickerGesture';
 import BinIcon from './BinIcon';
@@ -422,7 +423,9 @@ export default function CanvasBoard({
 
   const socketScreen = (node, type, overrides, inputSlot = null) => {
     const point = socketPoint(node, type, overrides, inputSlot);
-    return { x: point.x * zoom + pan.x, y: point.y * zoom + pan.y };
+    const z = zoomRef.current || zoom;
+    const p = panRef.current || pan;
+    return { x: point.x * z + p.x, y: point.y * z + p.y };
   };
 
   const edgePath = (out, inp, reversed = false, lateral = 0) => {
@@ -499,6 +502,24 @@ export default function CanvasBoard({
     },
     [updateDraggedEdges]
   );
+
+  useLayoutEffect(() => {
+    if (!draggingNodeRef.current) return;
+    const { ids, positions } = dragVisual.current;
+    if (!ids?.length) return;
+    const { dx, dy } = dragVisual.current;
+    const overrideMap = new Map();
+    ids.forEach((id) => {
+      const el = boardRef.current?.querySelector(`[data-note-node="${id}"]`);
+      if (el) {
+        el.style.transition = 'none';
+        el.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+      const pos = positions[id];
+      if (pos) overrideMap.set(id, { id, x: pos.finalX, y: pos.finalY });
+    });
+    if (overrideMap.size) updateDraggedEdges(overrideMap);
+  });
 
   const transferToCanvasInteraction = useCallback(
     (startX, startY, e) => {
@@ -1410,6 +1431,16 @@ export default function CanvasBoard({
   const boardBackground = {
     backgroundColor: 'var(--nm-canvas)',
   };
+  const graphFadeMask = shapeGridFadeMask(CANVAS_EDGE_FADE);
+  const graphFadeStyle =
+    graphFadeMask === 'none'
+      ? null
+      : {
+          maskImage: graphFadeMask,
+          WebkitMaskImage: graphFadeMask,
+          maskComposite: 'intersect',
+          WebkitMaskComposite: 'source-in',
+        };
 
   return (
     <div
@@ -1457,6 +1488,14 @@ export default function CanvasBoard({
         spacePanArmed={isSpacePanArmed()}
         smoothStrokes={smoothStrokes}
       />
+      <div
+        className="absolute inset-0"
+        style={{
+          zIndex: 1,
+          pointerEvents: 'none',
+          ...graphFadeStyle,
+        }}
+      >
       {/* Edges layer (screen-space) */}
       <svg
         className="absolute inset-0"
@@ -1626,6 +1665,7 @@ export default function CanvasBoard({
             edges={edges}
           />
         ))}
+      </div>
       </div>
 
       {nodePicker?.sheet && (

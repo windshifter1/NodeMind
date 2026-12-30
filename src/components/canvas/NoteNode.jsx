@@ -23,6 +23,8 @@ import {
   SOCKET_RADIUS,
 } from '@/lib/canvasConstants';
 import { emitTutorial } from '@/lib/tutorialEvents';
+import NoteContextMenu from './NoteContextMenu';
+import { rangeFromSelection } from '@/lib/noteEditActions';
 import {
   displayNodeTitle,
   getMathView,
@@ -59,10 +61,6 @@ import FileConverterNodeBody from './bodies/FileConverterNodeBody';
 import GeometryNodeBody from './bodies/GeometryNodeBody';
 
 const DOUBLE_TAP_MS = 450;
-
-function selectionGlow() {
-  return '0 0 0 2px color-mix(in srgb, var(--nm-accent) 45%, transparent)';
-}
 
 function Socket({
   type,
@@ -147,20 +145,22 @@ function Socket({
           opacity: dimmed ? 0.45 : 1,
         }}
       />
-      <div
-        data-socket-dot
-        className="absolute rounded-full border-2 border-white transition-all"
-        style={{
-          ...visibleStyle,
-          backgroundColor: color,
-          boxShadow: isTarget
-            ? `0 0 0 5px ${color}66`
-            : `0 0 10px ${color}66, 0 1px 3px rgba(0,0,0,0.3)`,
-          pointerEvents: 'none',
-          zIndex: 21,
-          opacity: dimmed ? 0.45 : 1,
-        }}
-      />
+      {pending ? (
+        <div
+          data-socket-dot
+          className="absolute rounded-full border-2 border-white transition-all"
+          style={{
+            ...visibleStyle,
+            backgroundColor: color,
+            boxShadow: isTarget
+              ? `0 0 0 5px ${color}66`
+              : `0 0 10px ${color}66, 0 1px 3px rgba(0,0,0,0.3)`,
+            pointerEvents: 'none',
+            zIndex: 21,
+            opacity: dimmed ? 0.45 : 1,
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -222,6 +222,7 @@ export default function NoteNode({
       ? splitNoteMarkdown(target.content, displayNodeTitle(target)).title
       : displayNodeTitle(target);
   const [titleDraft, setTitleDraft] = useState(() => noteTitle(node));
+  const [noteMenu, setNoteMenu] = useState(null);
   const [mathPreviewWidth, setMathPreviewWidth] = useState(0);
 
   const handleMathPreviewMetrics = useCallback(({ width }) => {
@@ -381,13 +382,20 @@ export default function NoteNode({
   };
 
   const nodeRadius = 'var(--nm-radius-node, 1.1rem)';
-  const borderW = selected ? 3 : 1;
+  const borderW = 1;
 
   return (
     <div
       data-note-node={node.id}
       data-liquid-spawn={liquidSpawn ? '1' : undefined}
       className="absolute select-none overflow-visible"
+      onContextMenu={(e) => {
+        if (!isNoteNode(node) || isRerouteNode(node)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const onTitle = !!e.target?.closest?.('.nm-note-title, [aria-label="Note title"]');
+        setNoteMenu({ x: e.clientX, y: e.clientY, kind: onTitle && editingTitle ? 'title' : 'body' });
+      }}
       style={{
         left: node.x,
         top: node.y,
@@ -403,7 +411,7 @@ export default function NoteNode({
         borderRadius: isRerouteNode(node) ? 999 : nodeRadius,
         opacity: ghost || dimmed ? 0.28 : 1,
         pointerEvents: dimmed ? 'none' : undefined,
-        boxShadow: selected ? selectionGlow() : 'var(--nm-node-shadow)',
+        boxShadow: 'var(--nm-node-shadow)',
         backdropFilter: 'var(--nm-node-blur)',
         WebkitBackdropFilter: 'var(--nm-node-blur)',
         transition:
@@ -537,6 +545,22 @@ export default function NoteNode({
             onClick={() => onMaximize(node.id)}
           >
             <Maximize2 size={14} strokeWidth={1.75} />
+          </button>
+        ) : null}
+
+        {!isRerouteNode(node) ? (
+          <button
+            type="button"
+            aria-label="Move node"
+            title="Move node"
+            className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+            style={{ cursor: 'grab' }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onStartNodeDrag?.(node.id, e);
+            }}
+          >
+            <Grip size={14} strokeWidth={1.75} />
           </button>
         ) : null}
 
@@ -747,36 +771,38 @@ export default function NoteNode({
       )}
 
       {!isRerouteNode(node) ? (
-        <>
-          <button
-            type="button"
-            aria-label="Move node"
-            title="Move node"
-            className="absolute bottom-1 right-8 z-[22] rounded p-0.5 text-nm-text-muted hover:bg-nm-hover"
-            style={{ cursor: 'grab' }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onStartNodeDrag?.(node.id, e);
-            }}
+        <button
+          type="button"
+          aria-label="Resize node"
+          title="Resize node"
+          className="absolute bottom-0 right-0 z-[23] h-5 w-5 cursor-nwse-resize [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            onStartNodeResize?.(node.id, e);
+          }}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 12 12"
+            className="absolute bottom-0.5 right-0.5 h-3 w-3"
+            style={{ color: 'var(--nm-text)' }}
           >
-            <Grip size={14} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            aria-label="Resize node"
-            title="Resize node"
-            className="absolute bottom-0 right-0 z-[23] h-5 w-5 cursor-nwse-resize [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onStartNodeResize?.(node.id, e);
-            }}
-          >
-            <span
-              className="absolute bottom-1 right-1 block h-2.5 w-2.5 border-b-2 border-r-2"
-              style={{ borderColor: shades.socket }}
+            <path
+              d="M2.1 8.4 L8.2 2.3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
             />
-          </button>
-        </>
+            <path
+              d="M4.8 9.6 L9.7 4.7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
       ) : (
         <button
           type="button"
@@ -789,6 +815,60 @@ export default function NoteNode({
           }}
         />
       )}
+      {isNoteNode(node) && !isRerouteNode(node) ? (
+        <NoteContextMenu
+          open={!!noteMenu}
+          x={noteMenu?.x}
+          y={noteMenu?.y}
+          target={
+            noteMenu?.kind === 'title'
+              ? {
+                  getText: () => titleDraft,
+                  getRange: () => ({
+                    start: titleInputRef.current?.selectionStart ?? titleDraft.length,
+                    end: titleInputRef.current?.selectionEnd ?? titleDraft.length,
+                  }),
+                  setText: (next) => {
+                    setTitleDraft(next);
+                    const title = next.trim() || noteTitle(node);
+                    onUpdate?.({ title, content: syncTitleIntoMarkdown(node.content, title) });
+                  },
+                  selectAll: () => {
+                    titleInputRef.current?.focus();
+                    titleInputRef.current?.select();
+                  },
+                }
+              : {
+                  getText: () => noteParts?.body || '',
+                  getRange: () => {
+                    const ta = textareaRef.current;
+                    if (ta) return { start: ta.selectionStart ?? 0, end: ta.selectionEnd ?? 0 };
+                    return rangeFromSelection(noteParts?.body || '', window.getSelection()?.toString());
+                  },
+                  setText: (next) => {
+                    const title = noteParts?.title || noteTitle(node);
+                    onUpdate?.({ title, content: joinNoteMarkdown(title, next) });
+                  },
+                  selectAll: () => {
+                    const ta = textareaRef.current;
+                    if (ta) {
+                      ta.focus();
+                      ta.select();
+                      return;
+                    }
+                    const doc = document.querySelector(`[data-note-node="${node.id}"] .nm-note-md`);
+                    if (!doc) return;
+                    const range = document.createRange();
+                    range.selectNodeContents(doc);
+                    const selection = window.getSelection();
+                    selection?.removeAllRanges();
+                    selection?.addRange(range);
+                  },
+                }
+          }
+          onClose={() => setNoteMenu(null)}
+        />
+      ) : null}
     </div>
   );
 }

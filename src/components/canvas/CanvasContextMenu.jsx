@@ -42,13 +42,13 @@ export default function CanvasContextMenu({
   return createPortal(
     <div
       data-canvas-context-menu
-      className="fixed z-[90] min-w-[12.5rem] rounded-lg border border-nm-border bg-nm-panel py-1 shadow-lg"
+      className="nm-context-menu"
       style={{ left: x, top: y }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-nm-text hover:bg-nm-hover"
+        className="nm-context-menu__item"
         onClick={() => {
           onAddNote?.();
           onClose?.();
@@ -60,20 +60,20 @@ export default function CanvasContextMenu({
       <div className="relative">
         <button
           type="button"
-          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-nm-text hover:bg-nm-hover"
+          className="nm-context-menu__item"
           onClick={() => setOtherOpen((v) => !v)}
         >
           <Shapes size={15} />
-          <span className="flex-1">Add other node</span>
+          <span className="nm-context-menu__label">Add other node</span>
           <ChevronRight size={14} />
         </button>
         {otherOpen ? (
-          <div className="absolute left-full top-0 ml-1 max-h-72 min-w-[11rem] overflow-auto rounded-lg border border-nm-border bg-nm-panel py-1 shadow-lg">
+          <div className="nm-context-menu nm-context-menu__flyout max-h-72 overflow-auto">
             {others.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className="block w-full px-3 py-1.5 text-left text-sm text-nm-text hover:bg-nm-hover"
+                className="nm-context-menu__item"
                 onClick={() => {
                   onAddKind?.(item.id);
                   onClose?.();
@@ -87,7 +87,7 @@ export default function CanvasContextMenu({
       </div>
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-nm-text hover:bg-nm-hover"
+        className="nm-context-menu__item"
         onClick={() => {
           onSearch?.();
           onClose?.();

@@ -54,8 +54,8 @@ html[data-theme='light'] {
     0 8px 24px color-mix(in srgb, #2c2a26 8%, transparent);
   --nm-shadow-sm: 0 1px 2px color-mix(in srgb, #2c2a26 8%, transparent);
   --nm-node-bg: #c4c0b9;
-  --nm-node-shadow: 0 2px 6px color-mix(in srgb, #2c2a26 12%, transparent),
-    0 0 0 1px color-mix(in srgb, #a19e98 22%, transparent);
+  --nm-node-shadow: 0 1px 2px color-mix(in srgb, #2c2a26 8%, transparent),
+    0 8px 18px color-mix(in srgb, #2c2a26 14%, transparent);
   --nm-node-bar: transparent;
   --nm-glass-shadow: 0 1px 2px color-mix(in srgb, #2c2a26 8%, transparent);
   --nm-canvas-glow-a: transparent;
@@ -140,8 +140,8 @@ html[data-theme='dark'] {
   --nm-shadow: 0 0 0 1px color-mix(in srgb, #e8e2d8 8%, transparent), 0 8px 28px color-mix(in srgb, #000 40%, transparent);
   --nm-shadow-sm: 0 1px 2px color-mix(in srgb, #000 35%, transparent);
   --nm-node-bg: #292724;
-  --nm-node-shadow: 0 2px 8px color-mix(in srgb, #000 35%, transparent),
-    0 0 0 1px color-mix(in srgb, #89847d 14%, transparent);
+  --nm-node-shadow: 0 2px 4px color-mix(in srgb, #000 28%, transparent),
+    0 10px 22px color-mix(in srgb, #000 36%, transparent);
   --nm-glass-shadow: none;
 
   --background: 30 6% 10.5%;

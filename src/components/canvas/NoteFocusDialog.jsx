@@ -1,22 +1,32 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import LiveMarkdownEditor from './LiveMarkdownEditor';
+import NoteContextMenu from './NoteContextMenu';
 import {
   ensureNoteMarkdown,
   joinNoteMarkdown,
+  renderNoteMarkdown,
   splitNoteMarkdown,
   syncTitleIntoMarkdown,
 } from '@/lib/markdownNote';
+import { rangeFromSelection } from '@/lib/noteEditActions';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
 
 export default function NoteFocusDialog({ node, open, onClose, onSave }) {
   const [draft, setDraft] = useState('');
+  const [titleDraft, setTitleDraft] = useState('');
+  const [editingBody, setEditingBody] = useState(false);
+  const [menu, setMenu] = useState(null);
+  const titleRef = useRef(null);
 
   useEffect(() => {
     if (node && open) {
-      setDraft(
-        isNoteNode(node) ? ensureNoteMarkdown(node.content, displayNodeTitle(node)) : node.content || ''
-      );
+      const next = isNoteNode(node)
+        ? ensureNoteMarkdown(node.content, displayNodeTitle(node))
+        : node.content || '';
+      setDraft(next);
+      setTitleDraft(isNoteNode(node) ? splitNoteMarkdown(next, displayNodeTitle(node)).title : displayNodeTitle(node));
+      setEditingBody(false);
     }
   }, [node?.id, open]);
 
@@ -32,12 +42,31 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || !isNoteNode(node)) return undefined;
+    const id = requestAnimationFrame(() => {
+      const el = titleRef.current;
+      if (!el) return;
+      el.focus();
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [open, node?.id]);
+
   if (!open || !node) return null;
   const parts = splitNoteMarkdown(draft, displayNodeTitle(node));
+  const note = isNoteNode(node);
 
   const persist = (content, title) => {
     setDraft(content);
     onSave?.(node.id, { content, title });
+  };
+
+  const commitTitle = (value) => {
+    setTitleDraft(value);
+    const title = value.trim() || 'Text';
+    persist(syncTitleIntoMarkdown(draft, title), title);
   };
 
   return (
@@ -47,37 +76,129 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
       aria-modal="true"
       aria-label="Maximise note"
       onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => {
+        if (!note) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const onTitle = !!e.target?.closest?.('.nm-note-focus__title');
+        setMenu({ x: e.clientX, y: e.clientY, kind: onTitle ? 'title' : 'body' });
+      }}
     >
-      <header className="nm-note-focus__head">
-        {isNoteNode(node) ? (
+      <button type="button" onClick={onClose} className="nm-note-focus__close" title="Close" aria-label="Close">
+        <X size={16} strokeWidth={1.75} />
+      </button>
+      <article className="nm-note-focus__page">
+        {note ? (
           <input
-            value={parts.title}
-            onChange={(e) => persist(syncTitleIntoMarkdown(draft, e.target.value), e.target.value)}
+            ref={titleRef}
+            value={titleDraft}
+            onFocus={() => setEditingBody(false)}
+            onChange={(e) => commitTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                setEditingBody(true);
+              }
+            }}
             aria-label="Note title"
-            className="nm-note-title nm-note-focus__title"
+            placeholder="Title"
+            spellCheck
+            className="nm-note-focus__title"
           />
         ) : (
           <h2 className="nm-note-focus__title">{parts.title}</h2>
         )}
-        <button type="button" onClick={onClose} className="nm-dialog-close" title="Close">
-          <X size={16} strokeWidth={1.75} />
-        </button>
-      </header>
-      <div className="nm-note-focus__body">
-        {isNoteNode(node) ? (
-          <LiveMarkdownEditor
-            value={parts.body}
-            autoFocus
-            onChange={(body) => persist(joinNoteMarkdown(parts.title, body), parts.title)}
-          />
-        ) : (
-          <textarea
-            value={draft}
-            onChange={(e) => persist(e.target.value, parts.title)}
-            className="nm-note-focus__plain"
-          />
-        )}
-      </div>
+        <hr className="nm-note-focus__rule" />
+        <div className="nm-note-focus__body">
+          {note && editingBody ? (
+            <LiveMarkdownEditor
+              value={parts.body}
+              autoFocus
+              onChange={(body) => {
+                const title = titleDraft.trim() || parts.title;
+                persist(joinNoteMarkdown(title, body), title);
+              }}
+            />
+          ) : note ? (
+            <div
+              className="nm-note-focus__doc"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                setEditingBody(true);
+              }}
+            >
+              {parts.body.trim() ? (
+                <div
+                  className="nm-note-md"
+                  dangerouslySetInnerHTML={{ __html: renderNoteMarkdown(parts.body) }}
+                />
+              ) : (
+                <p className="nm-note-focus__placeholder">Write in Markdown…</p>
+              )}
+            </div>
+          ) : (
+            <textarea
+              value={draft}
+              onChange={(e) => persist(e.target.value, parts.title)}
+              className="nm-note-focus__plain"
+            />
+          )}
+        </div>
+      </article>
+      <NoteContextMenu
+        open={!!menu}
+        x={menu?.x}
+        y={menu?.y}
+        target={
+          menu?.kind === 'title'
+            ? {
+                getText: () => titleDraft,
+                getRange: () => ({
+                  start: titleRef.current?.selectionStart ?? titleDraft.length,
+                  end: titleRef.current?.selectionEnd ?? titleDraft.length,
+                }),
+                setText: (next) => commitTitle(next),
+                selectAll: () => {
+                  titleRef.current?.focus();
+                  titleRef.current?.select();
+                },
+              }
+            : {
+                getText: () => parts.body,
+                getRange: () => {
+                  const source = document.querySelector('.nm-note-focus .nm-live-line__source');
+                  if (source) {
+                    const lines = parts.body.split('\n');
+                    const active = [...document.querySelectorAll('.nm-note-focus .nm-live-line')].findIndex((el) =>
+                      el.classList.contains('is-active')
+                    );
+                    let offset = 0;
+                    for (let i = 0; i < Math.max(0, active); i += 1) offset += (lines[i] ?? '').length + 1;
+                    return {
+                      start: offset + (source.selectionStart ?? 0),
+                      end: offset + (source.selectionEnd ?? 0),
+                    };
+                  }
+                  return rangeFromSelection(parts.body, window.getSelection()?.toString());
+                },
+                setText: (next) => {
+                  const title = titleDraft.trim() || parts.title;
+                  persist(joinNoteMarkdown(title, next), title);
+                },
+                selectAll: () => {
+                  const doc = document.querySelector('.nm-note-focus__doc, .nm-note-focus .nm-live-editor');
+                  if (!doc) return;
+                  const range = document.createRange();
+                  range.selectNodeContents(doc);
+                  const selection = window.getSelection();
+                  selection?.removeAllRanges();
+                  selection?.addRange(range);
+                },
+              }
+        }
+        onClose={() => setMenu(null)}
+      />
     </div>
   );
 }

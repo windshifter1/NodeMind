@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import ShapeGrid from './ShapeGrid';
 
-const WORLD_CELL = 40;
+export const WORLD_CELL = 80;
+export const CANVAS_EDGE_FADE = 0.5;
 
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -69,7 +70,7 @@ export default function ShapeGridBackground({ pan = { x: 0, y: 0 }, zoom = 1, pa
       radius={1.5}
       trail={0.1}
       glow={0.35}
-      fade={1}
+      fade={CANVAS_EDGE_FADE}
       clickCascade={false}
       intro={!reduced}
       paused={paused || reduced}

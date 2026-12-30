@@ -125,16 +125,16 @@ html[data-theme='dark'] [data-note-node] ::-webkit-scrollbar-thumb:hover {
 }
 
 .nm-note-focus {
-  --nm-focus-paper: #fdf6e3;
-  --nm-focus-ink: #5c6a72;
-  --nm-focus-rule: color-mix(in srgb, #5c6a72 16%, #fdf6e3);
-  position: fixed;
+  --nm-focus-paper: var(--nm-canvas);
+  --nm-focus-ink: var(--nm-text);
+  --nm-focus-rule: var(--nm-border-strong);
+  position: absolute;
   inset: 0;
   z-index: 220;
   overflow: auto;
+  border-radius: inherit;
   background: var(--nm-focus-paper);
   color: var(--nm-focus-ink);
-  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   scrollbar-width: auto;
   scrollbar-color: auto;
 }
@@ -156,16 +156,16 @@ html[data-theme='dark'] [data-note-node] ::-webkit-scrollbar-thumb:hover {
 }
 
 .nm-note-focus::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, #ffffff 70%, #5c6a72);
+  background: color-mix(in srgb, var(--nm-text) 28%, transparent);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 .nm-note-focus__close {
-  position: fixed;
-  top: calc(14px + var(--safe-top));
-  right: calc(14px + var(--safe-right));
+  position: absolute;
+  top: 14px;
+  right: 14px;
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -308,20 +308,10 @@ html[data-theme='dark'] [data-note-node] ::-webkit-scrollbar-thumb:hover {
   line-height: 1.7;
 }
 
-html[data-theme='dark'] .nm-note-focus {
-  --nm-focus-paper: #1c1b18;
-  --nm-focus-ink: #d5dde0;
-  --nm-focus-rule: color-mix(in srgb, #d5dde0 18%, #1c1b18);
-}
-
-html[data-theme='dark'] .nm-note-focus::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, #e8e2d8 46%, transparent);
-}
-
 @supports not selector(::-webkit-scrollbar) {
   .nm-note-focus {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, #5c6a72 42%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--nm-text) 36%, transparent) transparent;
   }
 }
 

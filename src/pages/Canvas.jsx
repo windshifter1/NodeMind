@@ -1365,13 +1365,13 @@ function CanvasReady({
         }}
         onSearch={() => setSearchOpen(true)}
       />
+      </div>
       <NoteFocusDialog
         node={active.nodes.find((n) => n.id === focusNodeId) || null}
         open={!!focusNodeId}
         onClose={() => setFocusNodeId(null)}
         onSave={updateNode}
       />
-      </div>
 
       <NodeEditDialog
         node={editingNode}

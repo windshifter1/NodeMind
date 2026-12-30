@@ -1,7 +1,7 @@
 /**
  * Vendored from React Bits Target Cursor (DavidHDev/react-bits).
  * Source: https://reactbits.dev/animations/target-cursor
- * Local changes: pause while a node is being edited, and treat overlays as outside the canvas.
+ * Local changes: center the lock while a node is edited, keep the lock following resize and canvas movement, and treat overlays as outside the canvas.
  */
 'use client';
 
@@ -41,7 +41,8 @@ const TargetCursor = ({
   showLabel = true,
   clickEffect = true,
   container,
-  paused = false
+  paused = false,
+  centered = false
 }) => {
   const [host, setHost] = useState(null);
   const rootRef = useRef(null);
@@ -66,7 +67,8 @@ const TargetCursor = ({
     showLabel,
     clickEffect,
     container,
-    paused
+    paused,
+    centered
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -125,9 +127,25 @@ const TargetCursor = ({
       if (style.textContent !== rule) style.textContent = rule;
     };
 
+    const isPassThrough = el => {
+      if (!(el instanceof Element)) return true;
+      if (el.classList.contains('target-cursor') || el.closest('.target-cursor')) return true;
+      return getComputedStyle(el).pointerEvents === 'none';
+    };
+
+    const elementAt = (x, y, element) => {
+      if (element instanceof Element && !isPassThrough(element)) return element;
+      const stack = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(x, y) : [];
+      for (const el of stack) {
+        if (!isPassThrough(el)) return el;
+      }
+      const fallback = document.elementFromPoint(x, y);
+      return fallback && !isPassThrough(fallback) ? fallback : null;
+    };
+
     const findTarget = (x, y, element) => {
       const s = settingsRef.current;
-      const node = element || document.elementFromPoint(x, y);
+      const node = elementAt(x, y, element);
       const found = node?.closest?.(s.targetSelector) || null;
       const scope = scopeOf();
       if (found && scope && !scope.contains(found)) return null;
@@ -153,9 +171,10 @@ const TargetCursor = ({
       last = now;
 
     if (target && !target.isConnected) lockOn(null);
+    if (s.centered && !target && pointer.inside) lockOn(findTarget(pointer.x, pointer.y));
     const rect = target ? target.getBoundingClientRect() : null;
-    const locked = !!rect && pointer.inside;
-    const frozen = !!s.paused;
+    const locked = !!rect && (pointer.inside || s.centered);
+    const frozen = !!s.paused && !s.centered;
       const snapW = 4.6 / s.hoverDuration;
       const snapK = snapW * snapW;
       const snapC = 2 * 0.62 * snapW;
@@ -178,7 +197,7 @@ const TargetCursor = ({
     } else if (locked) {
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const lean = s.parallaxOn ? 0.08 : 0;
+      const lean = s.centered || !s.parallaxOn ? 0 : 0.08;
       goalX = cx + (pointer.x - cx) * lean;
       goalY = cy + (pointer.y - cy) * lean;
       const odd = Math.abs(quarter) % 2 === 1;
@@ -288,18 +307,31 @@ const TargetCursor = ({
       else last = 0;
     };
 
+    const resizeObserver = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (!raf) raf = requestAnimationFrame(frame);
+        })
+      : null;
+    let observed = null;
+    const watchTarget = () => {
+      if (!resizeObserver || observed === target) return;
+      if (observed) resizeObserver.unobserve(observed);
+      observed = target;
+      if (observed) resizeObserver.observe(observed);
+    };
+
     const wake = () => {
+      watchTarget();
       if (!raf) raf = requestAnimationFrame(frame);
     };
     wakeRef.current = () => {
       hideCursor();
       wake();
     };
-
     const insideScope = (x, y, element) => {
       const scope = scopeOf();
       if (!scope) return true;
-      const hit = element && scope.contains(element) ? element : document.elementFromPoint(x, y);
+      const hit = elementAt(x, y, element);
       return !!(hit && scope.contains(hit));
     };
 
@@ -312,6 +344,11 @@ const TargetCursor = ({
         pointer.inside = inside;
         hideCursor();
       }
+      if (settingsRef.current.centered) {
+        if (!target && inside) lockOn(findTarget(pointer.x, pointer.y, event.target));
+        wake();
+        return;
+      }
       if (settingsRef.current.paused) {
         wake();
         return;
@@ -322,7 +359,7 @@ const TargetCursor = ({
 
     const onPointerDown = event => {
       if (event.pointerType && event.pointerType !== 'mouse') return;
-      if (settingsRef.current.paused) return;
+      if (settingsRef.current.paused && !settingsRef.current.centered) return;
       pointer.pressed = true;
       wake();
     };
@@ -341,15 +378,23 @@ const TargetCursor = ({
     };
 
     const onScroll = () => {
+      if (settingsRef.current.centered) {
+        wake();
+        return;
+      }
       if (!pointer.inside || settingsRef.current.paused) return;
       lockOn(findTarget(pointer.x, pointer.y));
       wake();
     };
 
+    const scope = scopeOf();
+    if (scope) resizeObserver?.observe(scope);
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('wheel', onScroll, { passive: true, capture: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
 
@@ -360,6 +405,8 @@ const TargetCursor = ({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('wheel', onScroll, { capture: true });
+      resizeObserver?.disconnect();
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
       lastScope?.removeAttribute('data-target-cursor-scope');

@@ -1776,7 +1776,8 @@ export default function CanvasBoard({
         cursorColor="var(--nm-text)"
         cursorColorOnTarget="var(--nm-text)"
         blendMode="normal"
-        paused={drawMode || !!textEditNodeId}
+        paused={drawMode}
+        centered={!!textEditNodeId}
         hideDefaultCursor={!drawMode && !textEditNodeId}
         showLabel
       />

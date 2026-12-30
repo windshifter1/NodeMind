@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StickyNote } from 'lucide-react';
 import { normalizeWorkspaceIconId } from '@/lib/workspaceIcons';
+import { resolveParchmentColor } from '@/lib/nodePalette';
 
 export default function WorkspaceIcon({
   icon,
@@ -13,7 +14,7 @@ export default function WorkspaceIcon({
   ...rest
 }) {
   const name = normalizeWorkspaceIconId(icon);
-  const tint = colour || color;
+  const tint = resolveParchmentColor(colour || color);
   const mergedStyle = tint ? { color: tint, ...style } : style;
   const [LucideDynamic, setLucideDynamic] = useState(null);
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
-import { ensureNoteMarkdown, splitNoteMarkdown, syncTitleIntoMarkdown } from '@/lib/markdownNote';
+import { joinNoteMarkdown, splitNoteMarkdown, syncTitleIntoMarkdown } from '@/lib/markdownNote';
 import { isMobileKeyboardOpen } from '@/lib/lockMobileViewport';
 import ToolbarButton from '@/ui/components/ToolbarButton';
 import './mobileNodeComposer.css';
@@ -141,7 +141,14 @@ export default function MobileNodeComposer({
     };
   }, [open, onClose]);
 
-  const titleValue = displayNode?.title ?? '';
+  const titleValue = displayNode
+    ? isNoteNode(displayNode)
+      ? splitNoteMarkdown(displayNode.content ?? '', displayNodeTitle(displayNode)).title
+      : displayNode.title ?? ''
+    : '';
+  const noteBody = displayNode
+    ? splitNoteMarkdown(displayNode.content ?? '', displayNodeTitle(displayNode)).body
+    : '';
 
   const sheet = displayNode ? (
     <motion.div
@@ -189,15 +196,17 @@ export default function MobileNodeComposer({
       {isNoteNode(displayNode) ? (
         <textarea
           ref={bodyRef}
-          value={ensureNoteMarkdown(displayNode.content ?? '', displayNodeTitle(displayNode))}
+          value={noteBody}
           onChange={(e) => {
             if (!open) return;
-            const content = e.target.value;
-            const parts = splitNoteMarkdown(content, displayNodeTitle(displayNode));
-            onUpdate?.({ content, title: parts.title });
+            const title = splitNoteMarkdown(
+              displayNode.content ?? '',
+              displayNodeTitle(displayNode)
+            ).title;
+            onUpdate?.({ content: joinNoteMarkdown(title, e.target.value), title });
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          placeholder={'# Title\n\n---\n\nWrite in Markdown…'}
+          placeholder="Write in Markdown…"
           aria-label="Note content"
           rows={3}
           className="nm-mobile-node-composer__body"

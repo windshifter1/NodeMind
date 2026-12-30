@@ -12,7 +12,7 @@ import {
 import { importVaultFiles, workspaceToVaultEntries } from '../src/lib/vault/exportZip.js';
 import { extractWikiLinks } from '../src/lib/vault/wikiLinks.js';
 import { createZipBlob, readZipEntries } from '../src/lib/zipArchive.js';
-import { renderNoteMarkdown, splitNoteMarkdown } from '../src/lib/markdownNote.js';
+import { joinNoteMarkdown, renderNoteMarkdown, splitNoteMarkdown } from '../src/lib/markdownNote.js';
 import { nodeMatchesSearch, parseSearchQuery } from '../src/lib/nodeTags.js';
 
 function assert(cond, message) {
@@ -50,6 +50,8 @@ assert(wiki.includes('Combat'), 'wiki link from body');
 
 const mdParts = splitNoteMarkdown(parsed.node.content, 'Text');
 assert(mdParts.title === 'Magic System', 'markdown title');
+assert(!mdParts.body.includes('# Magic System'), 'heading stays out of the body');
+assert(joinNoteMarkdown(mdParts.title, mdParts.body).includes('# Magic System'), 'join restores heading');
 const html = renderNoteMarkdown('Inline $a^2$ and $$b$$');
 assert(html.includes('katex'), 'katex rendered');
 

@@ -4,11 +4,12 @@ import OptionHelpRow from './OptionHelpRow';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { nodeTags } from '@/lib/nodeTags';
 import { isNoteNode } from '@/lib/nodeTypes';
+import { NODE_DEFAULT_FILL, resolveParchmentColor } from '@/lib/nodePalette';
 
 const COLORS = [
-  '#ABA59B', '#CBC5BB', '#79746C', '#8b5e4a',
-  '#6b7c5a', '#5c6b7a', '#7a5c6b', '#4f6b4a',
-  '#8a6a32', '#5c5850',
+  '#C4C0B9', '#DBD6CF', '#A19E98', '#AE8E80',
+  '#97A38C', '#8D97A2', '#A28D97', '#849780',
+  '#AD9770', '#8D8A85',
 ];
 
 const PIN_HELP =
@@ -22,14 +23,14 @@ export default function NodeEditDialog({
   onDelete,
   originId = null,
 }) {
-  const [color, setColor] = useState('#ABA59B');
+  const [color, setColor] = useState(NODE_DEFAULT_FILL);
   const [pinned, setPinned] = useState(false);
   const [origin, setOrigin] = useState(false);
   const [tagsText, setTagsText] = useState('');
 
   useEffect(() => {
     if (node) {
-      setColor(node.color || '#ABA59B');
+      setColor(resolveParchmentColor(node.color || NODE_DEFAULT_FILL));
       setPinned(!!node.pinned);
       setOrigin(originId === node.id);
       setTagsText(nodeTags(node).join(', '));

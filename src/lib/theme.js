@@ -23,7 +23,7 @@ export function applyDocumentTheme(pref) {
   document.documentElement.setAttribute('data-theme-pref', pref || 'light');
   document.documentElement.classList.toggle('dark', value === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', value === 'dark' ? '#2a2825' : '#aba59b');
+  if (meta) meta.setAttribute('content', value === 'dark' ? '#1d1c1a' : '#c4c0b9');
 }
 
 export function persistTheme(pref) {

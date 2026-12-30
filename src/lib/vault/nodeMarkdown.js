@@ -1,6 +1,6 @@
 import { ensureNoteMarkdown, splitNoteMarkdown } from '../markdownNote.js';
 import { nodeTags } from '../nodeTags.js';
-import { optionalNodeSize } from '../nodePalette.js';
+import { NODE_DEFAULT_FILL, optionalNodeSize } from '../nodePalette.js';
 import { joinFrontmatter, splitFrontmatter } from './frontmatter.js';
 
 export const VAULT_SCHEMA = 1;
@@ -90,7 +90,7 @@ export function parseNodeMarkdown(text, fallbackId = '') {
     x: Number(pos.x) || 0,
     y: Number(pos.y) || 0,
     parentId: data.parent || null,
-    color: typeof data.color === 'string' ? data.color : '#ABA59B',
+    color: typeof data.color === 'string' ? data.color : NODE_DEFAULT_FILL,
     collapsed: Boolean(data.collapsed),
     pinned: Boolean(data.pinned),
     z: Number(data.z) || 1,
@@ -113,7 +113,7 @@ export function serializeCanvasYaml(workspace) {
   const data = {
     nodemind: VAULT_SCHEMA,
     name: workspace.name || 'Untitled',
-    colour: workspace.colour || '#ABA59B',
+    colour: workspace.colour || NODE_DEFAULT_FILL,
     icon: workspace.icon || 'note',
     orientation: workspace.orientation || 'horizontal',
     layoutOnOrientationChange: workspace.layoutOnOrientationChange || 'preserve',

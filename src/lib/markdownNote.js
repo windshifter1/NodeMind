@@ -68,27 +68,34 @@ export function splitNoteMarkdown(content, fallbackTitle = 'Text') {
   while (i < lines.length && !lines[i].trim()) i += 1;
   if (i < lines.length && /^(---|_{3,}|\*\*\*)$/.test(lines[i].trim())) {
     i += 1;
+    while (i < lines.length && !lines[i].trim()) i += 1;
   }
   const body = lines.slice(i).join('\n');
   return { title, body, hasHeading, raw };
+}
+
+export function joinNoteMarkdown(title, body) {
+  const heading = String(title || 'Text').trim() || 'Text';
+  const rest = String(body ?? '').replace(/^\n+/, '');
+  return rest ? `# ${heading}\n\n---\n\n${rest}` : `# ${heading}\n\n---\n\n`;
 }
 
 export function ensureNoteMarkdown(content, title = 'Text') {
   const raw = String(content || '');
   if (/^\s*#\s+/m.test(raw)) return raw;
   const heading = String(title || 'Text').trim() || 'Text';
-  if (!raw.trim()) return `# ${heading}\n\n---\n\n`;
-  return `# ${heading}\n\n---\n\n${raw}`;
+  if (!raw.trim()) return joinNoteMarkdown(heading, '');
+  return joinNoteMarkdown(heading, raw);
 }
 
 export function syncTitleIntoMarkdown(content, title) {
   const heading = String(title || 'Text').trim() || 'Text';
   const raw = String(content || '');
-  if (!raw.trim()) return `# ${heading}\n\n---\n\n`;
+  if (!raw.trim()) return joinNoteMarkdown(heading, '');
   if (/^\s*#\s+/m.test(raw)) {
     return raw.replace(/^\s*#\s+.*$/m, `# ${heading}`);
   }
-  return `# ${heading}\n\n---\n\n${raw}`;
+  return joinNoteMarkdown(heading, raw);
 }
 
 export function renderNoteMarkdown(content) {

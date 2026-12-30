@@ -8,7 +8,7 @@ import {
   optionalNodeSize,
 } from '@/lib/nodePalette';
 import {
-  ensureNoteMarkdown,
+  joinNoteMarkdown,
   renderNoteMarkdown,
   splitNoteMarkdown,
   syncTitleIntoMarkdown,
@@ -217,7 +217,11 @@ export default function NoteNode({
   const titleInputRef = useRef(null);
   const lastTitleTapRef = useRef(0);
   const [editingTitle, setEditingTitle] = useState(false);
-  const [titleDraft, setTitleDraft] = useState(() => displayNodeTitle(node));
+  const noteTitle = (target) =>
+    isNoteNode(target)
+      ? splitNoteMarkdown(target.content, displayNodeTitle(target)).title
+      : displayNodeTitle(target);
+  const [titleDraft, setTitleDraft] = useState(() => noteTitle(node));
   const [mathPreviewWidth, setMathPreviewWidth] = useState(0);
 
   const handleMathPreviewMetrics = useCallback(({ width }) => {
@@ -230,7 +234,7 @@ export default function NoteNode({
   const nodeWidth = useMemo(() => {
     if (storedWidth) return clampNodeWidth(storedWidth);
     if (isRerouteNode(node)) return 28;
-    const titleWidth = nodeWidthForTitle(editingTitle ? titleDraft : displayNodeTitle(node));
+    const titleWidth = nodeWidthForTitle(editingTitle ? titleDraft : noteTitle(node));
     if (!isMathNode(node) || bodyCollapsed) return titleWidth;
     if (isGraphNode(node)) return MATH_NODE_MAX_WIDTH;
     const needed = mathPreviewWidth > 0 ? mathPreviewWidth + MATH_NODE_PREVIEW_PAD_X : 0;
@@ -300,8 +304,8 @@ export default function NoteNode({
   useEffect(autoResize, [node.content, bodyCollapsed]);
 
   useEffect(() => {
-    if (!editingTitle) setTitleDraft(displayNodeTitle(node));
-  }, [node.title, node.kind, editingTitle]);
+    if (!editingTitle) setTitleDraft(noteTitle(node));
+  }, [node.title, node.content, node.kind, editingTitle]);
 
   useEffect(() => {
     if (!isMathNode(node) || bodyCollapsed) setMathPreviewWidth(0);
@@ -317,7 +321,7 @@ export default function NoteNode({
   }, [editingTitle]);
 
   const cancelTitleEdit = () => {
-    setTitleDraft(displayNodeTitle(node));
+    setTitleDraft(noteTitle(node));
     setEditingTitle(false);
   };
 
@@ -325,7 +329,7 @@ export default function NoteNode({
     if (!editingTitle) return;
     const next = titleDraft.trim();
     setEditingTitle(false);
-    if (next !== (node.title || '').trim()) {
+    if (next !== noteTitle(node)) {
       const patch = { title: next };
       if (isNoteNode(node)) patch.content = syncTitleIntoMarkdown(node.content, next);
       onUpdate(patch);
@@ -340,7 +344,7 @@ export default function NoteNode({
       onRequestMobileComposer(node.id, 'title');
       return;
     }
-    setTitleDraft(displayNodeTitle(node));
+    setTitleDraft(noteTitle(node));
     setEditingTitle(true);
   };
 
@@ -523,6 +527,19 @@ export default function NoteNode({
           )}
         </button>
 
+        {onMaximize && isNoteNode(node) ? (
+          <button
+            type="button"
+            aria-label="Maximise note"
+            title="Maximise"
+            className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => onMaximize(node.id)}
+          >
+            <Maximize2 size={14} strokeWidth={1.75} />
+          </button>
+        ) : null}
+
         {editingTitle ? (
           <>
             <input
@@ -543,7 +560,7 @@ export default function NoteNode({
                 }
               }}
               onPointerDown={(e) => e.stopPropagation()}
-              placeholder={displayNodeTitle(node)}
+              placeholder={noteTitle(node)}
               className="relative z-[21] min-w-0 flex-1 rounded border border-nm-border bg-nm-input px-1.5 py-0.5 text-sm font-medium text-nm-text outline-none placeholder:text-nm-text-muted"
               style={{ fontSize: 14 }}
             />
@@ -562,15 +579,17 @@ export default function NoteNode({
               <X size={14} />
             </button>
           </>
-        ) : isNoteNode(node) ? (
-          <span className="min-w-0 flex-1" aria-hidden="true" />
         ) : (
           <span
-            className="flex-1 truncate px-1 text-sm font-medium text-nm-text"
+            className={
+              isNoteNode(node)
+                ? 'nm-note-title min-w-0 flex-1 truncate px-1'
+                : 'flex-1 truncate px-1 text-sm font-medium text-nm-text'
+            }
             onPointerDown={handleTitlePointerDown}
             onDoubleClick={handleTitleDoubleClick}
           >
-            {displayNodeTitle(node)}
+            {noteTitle(node)}
           </span>
         )}
 
@@ -675,10 +694,13 @@ export default function NoteNode({
 
       {!bodyCollapsed && isNoteNode(node) && !isRerouteNode(node) && (
         <div
-          className={`relative select-text px-3 pb-8 pt-2${onRequestMobileComposer ? ' cursor-text' : ''}`}
+          className={`nm-node-scroll relative select-text px-3 pb-8 pt-2${onRequestMobileComposer ? ' cursor-text' : ''}`}
           style={
             storedHeight
-              ? { height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT), overflow: 'auto' }
+              ? {
+                  height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT),
+                  overflow: selected && !onRequestMobileComposer ? 'hidden' : 'auto',
+                }
               : undefined
           }
           onPointerDown={(e) => {
@@ -696,29 +718,28 @@ export default function NoteNode({
           }}
         >
           {!selected || onRequestMobileComposer ? (
-            <div>
-              <h1 className="nm-note-title">{noteParts?.title || displayNodeTitle(node)}</h1>
-              <hr className="nm-note-rule" />
-              <div
-                className="nm-note-md"
-                dangerouslySetInnerHTML={{
-                  __html: renderNoteMarkdown(noteParts?.body || ''),
-                }}
-              />
-            </div>
+            <div
+              className="nm-note-md"
+              dangerouslySetInnerHTML={{
+                __html: renderNoteMarkdown(noteParts?.body || ''),
+              }}
+            />
           ) : (
             <textarea
               ref={textareaRef}
-              value={ensureNoteMarkdown(node.content, displayNodeTitle(node))}
+              value={noteParts?.body || ''}
               onChange={(e) => {
-                const content = e.target.value;
-                const parts = splitNoteMarkdown(content, displayNodeTitle(node));
-                onUpdate({ content, title: parts.title });
+                const title = noteParts?.title || noteTitle(node);
+                onUpdate({ content: joinNoteMarkdown(title, e.target.value), title });
               }}
               onInput={autoResize}
-              placeholder="# Title&#10;&#10;---&#10;&#10;Write in Markdown…"
-              className="w-full resize-none bg-transparent text-sm leading-relaxed text-nm-text outline-none placeholder:text-nm-text-muted"
-              style={{ minHeight: storedHeight ? '100%' : 88, height: storedHeight ? '100%' : undefined }}
+              placeholder="Write in Markdown…"
+              className="nm-node-scroll w-full resize-none bg-transparent text-sm leading-relaxed text-nm-text outline-none placeholder:text-nm-text-muted"
+              style={{
+                minHeight: storedHeight ? '100%' : 88,
+                height: storedHeight ? '100%' : undefined,
+                overflow: storedHeight ? 'auto' : 'hidden',
+              }}
               onPointerDown={(e) => e.stopPropagation()}
             />
           )}
@@ -755,18 +776,6 @@ export default function NoteNode({
               style={{ borderColor: shades.socket }}
             />
           </button>
-          {onMaximize && isNoteNode(node) ? (
-            <button
-              type="button"
-              aria-label="Maximise note"
-              title="Maximise"
-              className="absolute bottom-1 left-1 z-[22] rounded p-0.5 text-nm-text-muted hover:bg-nm-hover"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onMaximize(node.id)}
-            >
-              <Maximize2 size={13} strokeWidth={1.75} />
-            </button>
-          ) : null}
         </>
       ) : (
         <button

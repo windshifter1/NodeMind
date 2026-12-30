@@ -1,10 +1,21 @@
-/** Parchment palette anchors (60 / 30 / 10) — shade math for nodes. */
+/** Parchment palette anchors (60 / 30 / 10), lightened 30% from the original set. */
 
-export const PARCHMENT_CANVAS = '#CBC5BB';
-export const PARCHMENT_FRAME = '#ABA59B';
-export const PARCHMENT_STRONG = '#79746C';
+export const PARCHMENT_CANVAS = '#DBD6CF';
+export const PARCHMENT_FRAME = '#C4C0B9';
+export const PARCHMENT_STRONG = '#A19E98';
 
 export const NODE_DEFAULT_FILL = PARCHMENT_FRAME;
+
+const LEGACY_PARCHMENT = {
+  '#aba59b': PARCHMENT_FRAME,
+  '#cbc5bb': PARCHMENT_CANVAS,
+  '#79746c': PARCHMENT_STRONG,
+};
+
+export function resolveParchmentColor(hex) {
+  if (typeof hex !== 'string') return hex;
+  return LEGACY_PARCHMENT[hex.trim().toLowerCase()] || hex;
+}
 
 export const NODE_MIN_W = 140;
 export const NODE_MIN_H = 88;
@@ -30,7 +41,7 @@ export function optionalNodeSize(value) {
 
 function hexToRgb(hex) {
   const h = String(hex || '').replace('#', '');
-  if (h.length !== 6) return { r: 171, g: 165, b: 155 };
+  if (h.length !== 6) return { r: 196, g: 192, b: 185 };
   return {
     r: parseInt(h.slice(0, 2), 16),
     g: parseInt(h.slice(2, 4), 16),
@@ -65,6 +76,8 @@ export function nodeChromeShades(fillHex = NODE_DEFAULT_FILL) {
 }
 
 export function nodeFillColor(node) {
-  if (node && typeof node.color === 'string' && node.color.startsWith('#')) return node.color;
+  if (node && typeof node.color === 'string' && node.color.startsWith('#')) {
+    return resolveParchmentColor(node.color);
+  }
   return NODE_DEFAULT_FILL;
 }

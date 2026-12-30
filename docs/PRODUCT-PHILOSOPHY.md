@@ -18,8 +18,8 @@ Noded is a **local graph for thinking**. One visual grammar inspired by Linear /
 
 | Topic | Rule |
 |-------|------|
-| Surfaces | 60% canvas `#CBC5BB`, 30% frame `#ABA59B`, 10% emphasis `#79746C` |
-| Accent | `--nm-accent` (parchment strong `#79746C`); semantic red/amber/green only when needed |
+| Surfaces | 60% canvas `#DBD6CF`, 30% frame `#C4C0B9`, 10% emphasis `#A19E98` |
+| Accent | `--nm-accent` (parchment strong `#A19E98`); semantic red/amber/green only when needed |
 | Type | UI body font + JetBrains Mono for terminal and markdown source |
 | Radius | ~6–10px on chrome; notes use a squircle (`--nm-radius-node`) |
 | Icons | ~16–18px, 1.75 stroke |

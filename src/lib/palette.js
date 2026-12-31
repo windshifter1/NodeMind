@@ -3,28 +3,31 @@
  * Defaults match tokens.css. The /dev colour lab writes overrides here.
  */
 
-const STORAGE_KEY = 'noded-dev-palette-v1';
+const STORAGE_KEY = 'noded-dev-palette-v3';
 
 export const PALETTE_PARTS = {
   light: [
-    { id: 'sidebar', label: 'Sidebar', value: '#E6D8BC' },
-    { id: 'canvas', label: 'Canvas', value: '#E6D8BC' },
-    { id: 'nodes', label: 'Nodes', value: '#365143' },
-    { id: 'text', label: 'Text', value: '#365143' },
-    { id: 'accent', label: 'Accent', value: '#9AB1A5' },
-    { id: 'panels', label: 'Panels', value: '#EDE3CF' },
+    { id: 'sidebar', label: 'Sidebar', value: '#B6C3BA' },
+    { id: 'canvas', label: 'Canvas', value: '#F4F5F4' },
+    { id: 'nodes', label: 'Nodes', value: '#B6C3BA' },
+    { id: 'text', label: 'Text', value: '#2C442C' },
+    { id: 'accent', label: 'Accent', value: '#365143' },
+    { id: 'panels', label: 'Panels', value: '#FFFFFF' },
     { id: 'grid', label: 'Grid', value: '#365143' },
   ],
   dark: [
-    { id: 'sidebar', label: 'Sidebar', value: '#1F2F27' },
-    { id: 'canvas', label: 'Canvas', value: '#273A30' },
-    { id: 'nodes', label: 'Nodes', value: '#E6D8BC' },
+    { id: 'sidebar', label: 'Sidebar', value: '#121A16' },
+    { id: 'canvas', label: 'Canvas', value: '#16201B' },
+    { id: 'nodes', label: 'Nodes', value: '#202E27' },
     { id: 'text', label: 'Text', value: '#E6D8BC' },
-    { id: 'accent', label: 'Accent', value: '#9AB1A5' },
-    { id: 'panels', label: 'Panels', value: '#2C4237' },
-    { id: 'grid', label: 'Grid', value: '#9AB1A5' },
+    { id: 'accent', label: 'Accent', value: '#C86D51' },
+    { id: 'panels', label: 'Panels', value: '#1C2822' },
+    { id: 'grid', label: 'Grid', value: '#FFFFFF' },
   ],
 };
+
+const WIRE = { light: '#8F9E96', dark: '#5C7367' };
+const NODE_BORDER = { light: '#A3B3AA', dark: '#31443A' };
 
 const APPLIED_TOKENS = [
   '--nm-page',
@@ -57,6 +60,7 @@ const APPLIED_TOKENS = [
   '--nm-grid-line',
   '--nm-grid-hover',
   '--nm-base',
+  '--nm-node-border',
 ];
 
 const listeners = new Set();
@@ -144,6 +148,14 @@ function relativeLuminance(hex) {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+function contrastRatio(a, b) {
+  const left = relativeLuminance(a);
+  const right = relativeLuminance(b);
+  const hi = Math.max(left, right);
+  const lo = Math.min(left, right);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 function readStoredPalette() {
   const base = defaultPalette();
   try {
@@ -203,9 +215,10 @@ export function applyPalette(theme = activeTheme()) {
   setToken('--nm-text-subtle', mixHex(text, canvas, 0.48));
   setToken('--nm-label', mixHex(text, canvas, 0.32));
   setToken('--nm-accent', colours.accent);
-  setToken('--nm-accent-ink', relativeLuminance(colours.accent) > 0.45 ? '#1C2420' : '#F4EFE4');
-  setToken('--nm-edge', text);
+  setToken('--nm-accent-ink', contrastRatio(colours.accent, '#1C2420') >= contrastRatio(colours.accent, '#F4EFE4') ? '#1C2420' : '#F4EFE4');
+  setToken('--nm-edge', WIRE[theme === 'dark' ? 'dark' : 'light']);
   setToken('--nm-edge-pending', colours.accent);
+  setToken('--nm-node-border', NODE_BORDER[theme === 'dark' ? 'dark' : 'light']);
   setToken('--nm-elevated', colours.panels);
   setToken('--nm-panel', colours.panels);
   setToken('--nm-chrome', colours.panels);

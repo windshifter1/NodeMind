@@ -1,0 +1,184 @@
+.nm-file-tree {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+  font-family: inherit;
+  user-select: none;
+}
+
+.nm-file-tree__list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nm-file-tree__lines {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 12.5px;
+  z-index: 10;
+  color: var(--nm-border-strong);
+  user-select: none;
+}
+
+.nm-file-tree__active-line {
+  color: var(--nm-accent);
+}
+
+.nm-file-tree__branch {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nm-file-tree__row {
+  position: relative;
+  display: flex;
+  height: 32px;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 10px 0 32px;
+  color: var(--nm-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  outline: none;
+  transition: color 150ms ease;
+}
+
+.nm-file-tree__row:hover {
+  color: var(--nm-text);
+}
+
+.nm-file-tree__row:focus-visible {
+  outline: 2px solid var(--nm-accent);
+  outline-offset: -2px;
+}
+
+.nm-file-tree__row:disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.nm-file-tree__row.is-selected {
+  font-weight: 550;
+  color: var(--nm-accent-ink);
+}
+
+.nm-file-tree__row.is-line-selected {
+  background: var(--nm-accent);
+}
+
+.nm-file-tree__row--section {
+  padding-left: 8px;
+  padding-right: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nm-file-tree__pill {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--nm-hover);
+}
+
+.nm-file-tree__pill--selected {
+  background: var(--nm-accent);
+}
+
+.nm-file-tree__icon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
+.nm-file-tree__row.is-line-selected .nm-file-tree__icon {
+  color: var(--nm-accent-ink);
+}
+
+.nm-file-tree__label {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.nm-file-tree__badge {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--nm-accent) 14%, transparent);
+  padding: 2px 6px;
+  color: var(--nm-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.nm-file-tree__chevron {
+  position: relative;
+  flex-shrink: 0;
+  transition: transform 200ms ease;
+}
+
+.nm-file-tree__chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.nm-file-tree__chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.nm-file-tree__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition: grid-template-rows 300ms ease-in-out, opacity 300ms ease-in-out;
+}
+
+.nm-file-tree__fold--nested {
+  padding-left: 16px;
+}
+
+.nm-file-tree__fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.nm-file-tree__fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-file-tree__row,
+  .nm-file-tree__chevron,
+  .nm-file-tree__fold {
+    transition: none;
+  }
+}

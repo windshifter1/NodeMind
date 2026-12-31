@@ -11,8 +11,7 @@ import {
 import { PRODUCT_NAME } from '@/lib/brand';
 import WorkspaceIcon from '@/components/shell/WorkspaceIcon';
 import { emitTutorial } from '@/lib/tutorialEvents';
-import { CanvasSearchField, IconButton } from '@/ui';
-import { BranchedMenu } from '@/react-bits';
+import { CanvasSearchField, IconButton, TreeFolder, TreeItem, TreeList, TreeView } from '@/ui';
 import {
   ancestorIds,
   buildCanvasTree,
@@ -80,23 +79,42 @@ function BrandMark({ className = '' }) {
   );
 }
 
-function toMenuItems(nodes, drag) {
+function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
   return nodes.map((node) => {
-    const children = toMenuItems(node.children || [], drag);
-    const item = {
-      value: node.id,
-      label: node.name,
-      kind: node.kind,
-      icon:
-        node.kind === 'canvas' ? (
-          <WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={1.75} />
-        ) : null,
+    const dragProps = {
+      draggable: true,
       onDragStart: (event) => drag.onDragStart(event, node.id),
       onDragOver: (event) => drag.onDragOver(event, node.id),
       onDrop: (event) => drag.onDrop(event, node.id),
     };
-    if (node.kind === 'folder' || children.length) item.children = children;
-    return item;
+    if (node.kind === 'folder') {
+      return (
+        <TreeFolder
+          key={node.id}
+          id={node.id}
+          label={node.name}
+          expanded={openIds.includes(node.id)}
+          onExpandedChange={(nextOpen) => onToggle(node.id, nextOpen)}
+          {...dragProps}
+        >
+          <CanvasTreeItems
+            nodes={node.children || []}
+            openIds={openIds}
+            onToggle={onToggle}
+            drag={drag}
+          />
+        </TreeFolder>
+      );
+    }
+    return (
+      <TreeItem
+        key={node.id}
+        id={node.id}
+        label={node.name}
+        icon={<WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={1.75} />}
+        {...dragProps}
+      />
+    );
   });
 }
 
@@ -226,8 +244,6 @@ export default function AppSidebar({
     },
   };
 
-  const menuItems = toMenuItems(filteredTree, drag);
-
   const selectCanvas = (id) => {
     if (id !== activeId) emitTutorial('workspace.switch');
     onSelect?.(id);
@@ -306,7 +322,7 @@ export default function AppSidebar({
         ) : null}
 
         {push ? null : <div className="nm-sidebar__label">Canvases</div>}
-        <nav
+        <div
           className="nm-sidebar__nav"
           aria-label="Canvases"
           onDragOver={(event) => {
@@ -351,36 +367,35 @@ export default function AppSidebar({
                 Drop here to move to the top level
               </div>
             ) : null}
-            <BranchedMenu
+            <TreeView
               className="nm-sidebar__tree"
-              items={menuItems}
-              active={activeId}
-              openIds={visibleOpenIds}
-              onToggle={(id, nextOpen) => {
-                setOpenIds((prev) => {
-                  const next = new Set(prev);
-                  if (nextOpen) next.add(id);
-                  else next.delete(id);
-                  return [...next];
-                });
-              }}
-              onSelect={(id, item) => {
-                if (item?.kind === 'folder') return;
+              variant="line"
+              selectedId={activeId}
+              aria-label="Canvases"
+              onSelect={(id) => {
+                if (folders.some((folder) => folder.id === id)) return;
                 selectCanvas(id);
               }}
-              color="var(--nm-text)"
-              accentColor="var(--nm-text)"
-              lineColor="var(--nm-border-strong)"
-              width={220}
-              rowHeight={32}
-              indent={28}
-              trunk={10}
-              radius={8}
-              fontSize={13}
-            />
+            >
+              <TreeList>
+                <CanvasTreeItems
+                  nodes={filteredTree}
+                  openIds={visibleOpenIds}
+                  onToggle={(id, nextOpen) => {
+                    setOpenIds((prev) => {
+                      const next = new Set(prev);
+                      if (nextOpen) next.add(id);
+                      else next.delete(id);
+                      return [...next];
+                    });
+                  }}
+                  drag={drag}
+                />
+              </TreeList>
+            </TreeView>
             </>
           )}
-        </nav>
+        </div>
 
         {push ? (
           <div className="nm-sidebar__dock">

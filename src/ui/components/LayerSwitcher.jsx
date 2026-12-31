@@ -13,8 +13,9 @@ export default function LayerSwitcher({ layer = 'nodes', onChange, className = '
       <button
         type="button"
         className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium ${
-          !draw ? 'bg-nm-hover-strong text-nm-text' : 'text-nm-text-secondary hover:bg-nm-hover'
+          !draw ? '' : 'text-nm-text-secondary hover:bg-nm-hover'
         }`}
+        style={!draw ? { background: 'var(--nm-accent)', color: 'var(--nm-accent-ink)' } : undefined}
         aria-pressed={!draw}
         onClick={() => onChange?.('nodes')}
       >
@@ -24,8 +25,9 @@ export default function LayerSwitcher({ layer = 'nodes', onChange, className = '
       <button
         type="button"
         className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium ${
-          draw ? 'bg-nm-hover-strong text-nm-text' : 'text-nm-text-secondary hover:bg-nm-hover'
+          draw ? '' : 'text-nm-text-secondary hover:bg-nm-hover'
         }`}
+        style={draw ? { background: 'var(--nm-accent)', color: 'var(--nm-accent-ink)' } : undefined}
         aria-pressed={draw}
         onClick={() => onChange?.('draw')}
       >

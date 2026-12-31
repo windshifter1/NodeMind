@@ -948,7 +948,6 @@ export default function CanvasBoard({
       // Tapping/dragging a node dismisses the add-node menu.
       if (pickerOpenRef.current) onPickerClose?.();
 
-      e.preventDefault();
       boardRef.current?.setAttribute('data-node-dragging', '');
       window.getSelection()?.removeAllRanges();
 
@@ -1273,6 +1272,8 @@ export default function CanvasBoard({
       } else if (dist > PAN_DRAG_THRESHOLD) {
         nodeDragMovedRef.current = true;
       }
+
+      if (nodeDragMovedRef.current) e.preventDefault();
 
       const dx = (e.clientX - drag.startX) / zoomRef.current;
       const dy = (e.clientY - drag.startY) / zoomRef.current;

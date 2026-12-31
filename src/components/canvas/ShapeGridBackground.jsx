@@ -30,10 +30,18 @@ function hexToRgba(color, alpha) {
 const playedWorkspaces = new Set();
 let introSerial = 0;
 
+function isDarkTheme() {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+
 function readGridColors() {
+  const dark = isDarkTheme();
   return {
-    line: readToken('--nm-grid-line', '#365143'),
-    hover: readToken('--nm-grid-hover', '#365143'),
+    line: readToken('--nm-grid-line', dark ? '#ffffff' : '#365143'),
+    hover: readToken('--nm-grid-hover', dark ? '#ffffff' : '#365143'),
+    idle: dark ? 0.05 : 0.08,
+    paused: dark ? 0.03 : 0.04,
   };
 }
 
@@ -99,7 +107,7 @@ export default function ShapeGridBackground({
       lineWidth={1}
       direction="none"
       speed={0}
-      lineColor={hexToRgba(colors.line, paused ? 0.12 : 0.28)}
+      lineColor={hexToRgba(colors.line, paused ? colors.paused : colors.idle)}
       hoverColor={colors.hover}
       hoverFillColor={colors.hover}
       fillOpacity={0.15}

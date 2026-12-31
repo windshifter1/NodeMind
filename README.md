@@ -11,7 +11,7 @@ Built by **Windshifter**.
 - Vault zip of `.md` notes + `canvas.yaml`; optional desktop folder access; legacy JSON import
 - Send the current workspace to another open NodeMind session on this network, or outside it with a 6-character code
 - Copy workspace contents as plain text
-- Dark/light themes on the 60-30-10 palette
+- Quiet light and dark themes, with one accent for active controls
 - No login, no server — works fully offline after first load (fonts are bundled in the build; install from Safari once while online, then use from the home screen)
 
 ## Local development

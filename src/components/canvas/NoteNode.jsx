@@ -1,9 +1,11 @@
 import React, { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react';
-import { ChevronDown, ChevronUp, Grip, Maximize2, Minus, Pin, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Grip, Maximize2, Minus, Pin, SlidersHorizontal } from 'lucide-react';
 import {
   clampNodeHeight,
   clampNodeWidth,
   nodeChromeShades,
+  defaultNodeFill,
+  nodeBodyFill,
   nodeFillColor,
   nodeInk,
   optionalNodeSize,
@@ -63,6 +65,76 @@ import FileConverterNodeBody from './bodies/FileConverterNodeBody';
 import GeometryNodeBody from './bodies/GeometryNodeBody';
 
 const DOUBLE_TAP_MS = 450;
+
+function titleCaretOffset(input, caret) {
+  if (!input) return 4;
+  const style = window.getComputedStyle(input);
+  const canvas = titleCaretOffset.canvas || (titleCaretOffset.canvas = document.createElement('canvas'));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return 4;
+  ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const text = input.value.slice(0, Math.max(0, caret));
+  return 4 + ctx.measureText(text).width - input.scrollLeft;
+}
+
+function TitleRenameField({ inputRef, value, onChange, onCommit, onCancel }) {
+  const [caret, setCaret] = useState(value.length);
+  const [caretX, setCaretX] = useState(4);
+  const skipCommitRef = useRef(false);
+  const syncCaret = (el) => {
+    if (!el) return;
+    const next = el.selectionStart ?? el.value.length;
+    setCaret(next);
+    setCaretX(titleCaretOffset(el, next));
+  };
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const next = input.selectionStart ?? input.value.length;
+    setCaret(next);
+    setCaretX(titleCaretOffset(input, next));
+  }, [inputRef, value]);
+
+  return (
+    <span className="nm-note-title-edit">
+      <input
+        ref={inputRef}
+        value={value}
+        aria-label="Note title"
+        onChange={(e) => {
+          onChange(e.target.value);
+          syncCaret(e.target);
+        }}
+        onSelect={(e) => syncCaret(e.currentTarget)}
+        onKeyUp={(e) => syncCaret(e.currentTarget)}
+        onClick={(e) => syncCaret(e.currentTarget)}
+        onBlur={() => {
+          if (skipCommitRef.current) {
+            skipCommitRef.current = false;
+            return;
+          }
+          onCommit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onCommit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            skipCommitRef.current = true;
+            onCancel();
+          }
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="nm-note-title-input"
+      />
+      <span className="nm-note-title-caret" aria-hidden="true" style={{ left: caretX }}>
+        _
+      </span>
+    </span>
+  );
+}
 
 function Socket({
   type,
@@ -219,6 +291,7 @@ export default function NoteNode({
   const textareaRef = useRef(null);
   const titleInputRef = useRef(null);
   const lastTitleTapRef = useRef(0);
+  const titleSecondTapRef = useRef(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [editingBody, setEditingBody] = useState(false);
   const [finePointer, setFinePointer] = useState(
@@ -333,7 +406,8 @@ export default function NoteNode({
     const input = titleInputRef.current;
     if (!input) return undefined;
     input.focus();
-    input.select();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
     return undefined;
   }, [editingTitle]);
 
@@ -408,6 +482,12 @@ export default function NoteNode({
     onStartNodeDrag?.(node.id, e, { armed: true });
   };
 
+  const startButtonDrag = (e, onRelease) => {
+    if (editingTitle || editingBody) return;
+    e.stopPropagation();
+    onStartNodeDrag?.(node.id, e, { armed: true, onRelease });
+  };
+
   const handleTitlePointerDown = (e) => {
     if (editingTitle) return;
     e.stopPropagation();
@@ -427,16 +507,27 @@ export default function NoteNode({
     const now = Date.now();
     if (now - lastTitleTapRef.current < DOUBLE_TAP_MS) {
       lastTitleTapRef.current = 0;
-      beginTitleEdit();
+      titleSecondTapRef.current = true;
+      onCancelNodeDrag?.();
       return;
     }
     lastTitleTapRef.current = now;
+    titleSecondTapRef.current = false;
     startLockedDrag(e);
+  };
+
+  const handleTitlePointerUp = (e) => {
+    if (!titleSecondTapRef.current) return;
+    titleSecondTapRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+    beginTitleEdit();
   };
 
   const handleTitleDoubleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    titleSecondTapRef.current = false;
     beginTitleEdit();
   };
 
@@ -477,8 +568,12 @@ export default function NoteNode({
       }}
       onDoubleClick={(e) => {
         if (isRerouteNode(node) || onRequestMobileComposer) return;
-        if (e.target?.closest?.('button, [data-socket], .spring-check, .nm-note-title, textarea, input')) return;
+        if (e.target?.closest?.('button, [data-socket], .spring-check, textarea, input')) return;
         e.preventDefault();
+        if (e.target?.closest?.('.nm-note-title, [data-node-bar]')) {
+          beginTitleEdit();
+          return;
+        }
         beginBodyEdit();
       }}
       onPointerDown={(e) => {
@@ -499,7 +594,7 @@ export default function NoteNode({
         left: node.x,
         top: node.y,
         width: nodeWidth,
-        height: storedHeight ? clampNodeHeight(storedHeight) : undefined,
+        height: storedHeight ? (bodyCollapsed ? TOP_BAR_HEIGHT : clampNodeHeight(storedHeight)) : undefined,
         overflow: 'visible',
         zIndex: node.z,
         '--nm-node-accent': fill,
@@ -513,8 +608,12 @@ export default function NoteNode({
         color: ink.text,
         borderWidth: borderW,
         borderStyle: 'solid',
-        borderColor: selected ? 'var(--nm-accent)' : shades.border,
-        backgroundColor: fill,
+        borderColor: selected
+          ? 'var(--nm-accent)'
+          : fill.toLowerCase() === defaultNodeFill(darkNodes ? 'dark' : 'light').toLowerCase()
+            ? 'var(--nm-node-border)'
+            : shades.border,
+        backgroundColor: bodyCollapsed ? fill : nodeBodyFill(fill),
         opacity: ghost || dimmed ? 0.28 : 1,
         pointerEvents: dimmed ? 'none' : undefined,
         ...(storedHeight ? { display: 'flex', flexDirection: 'column' } : null),
@@ -591,19 +690,15 @@ export default function NoteNode({
 
       <div
         data-node-clip
-        style={
-          storedHeight
-            ? {
-                display: 'flex',
-                flexDirection: 'column',
-                flex: '1 1 auto',
-                minHeight: 0,
-                height: '100%',
-                overflow: 'hidden',
-                borderRadius: 'inherit',
-              }
-            : undefined
-        }
+        style={{
+          display: storedHeight ? 'flex' : undefined,
+          flexDirection: storedHeight ? 'column' : undefined,
+          flex: storedHeight ? '1 1 auto' : undefined,
+          minHeight: storedHeight ? 0 : undefined,
+          height: storedHeight ? '100%' : undefined,
+          overflow: 'hidden',
+          borderRadius: 'inherit',
+        }}
       >
       {!isRerouteNode(node) ? (
       <div
@@ -612,8 +707,8 @@ export default function NoteNode({
         style={{
           height: TOP_BAR_HEIGHT,
           cursor: editingTitle ? 'text' : 'default',
-          backgroundColor: 'transparent',
-          borderBottom: bodyCollapsed ? 'none' : '1px solid var(--nm-border)',
+          backgroundColor: fill,
+          borderBottom: bodyCollapsed ? 'none' : '1px solid var(--nm-node-border, var(--nm-border))',
           // Match the card radius so the bar doesn’t square-poke rounded corners.
           borderTopLeftRadius: 'inherit',
           borderTopRightRadius: 'inherit',
@@ -623,8 +718,18 @@ export default function NoteNode({
       >
         <button
           type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => {
+          onPointerDown={(e) =>
+            startButtonDrag(e, () => {
+              if (isMathNode(node)) {
+                onUpdate(nextMathViewPatch(node));
+                return;
+              }
+              onUpdate({ collapsed: !node.collapsed });
+            })
+          }
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
             if (isMathNode(node)) {
               onUpdate(nextMathViewPatch(node));
               return;
@@ -663,8 +768,12 @@ export default function NoteNode({
             aria-label="Maximise note"
             title="Maximise"
             className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onMaximize(node.id)}
+            onPointerDown={(e) => startButtonDrag(e, () => onMaximize(node.id))}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              onMaximize(node.id);
+            }}
           >
             <Maximize2 size={14} strokeWidth={1.75} />
           </button>
@@ -687,44 +796,13 @@ export default function NoteNode({
         ) : null}
 
         {editingTitle ? (
-          <>
-            <input
-              ref={titleInputRef}
-              value={titleDraft}
-              onChange={(e) => setTitleDraft(e.target.value)}
-              onBlur={(e) => {
-                if (e.relatedTarget?.closest?.('[data-title-cancel]')) return;
-                commitTitle();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  commitTitle();
-                } else if (e.key === 'Escape') {
-                  e.preventDefault();
-                  cancelTitleEdit();
-                }
-              }}
-              onPointerDown={(e) => e.stopPropagation()}
-              placeholder={noteTitle(node)}
-              className="relative z-[21] min-w-0 flex-1 rounded border border-nm-border bg-nm-input px-1.5 py-0.5 text-sm font-medium text-nm-text outline-none placeholder:text-nm-text-muted"
-              style={{ fontSize: 14 }}
-            />
-            <button
-              type="button"
-              data-title-cancel
-              title="Cancel rename"
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                cancelTitleEdit();
-              }}
-              className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
-            >
-              <X size={14} />
-            </button>
-          </>
+          <TitleRenameField
+            inputRef={titleInputRef}
+            value={titleDraft}
+            onChange={setTitleDraft}
+            onCommit={commitTitle}
+            onCancel={cancelTitleEdit}
+          />
         ) : (
           <span
             className={
@@ -733,6 +811,7 @@ export default function NoteNode({
                 : 'flex-1 truncate px-1 text-sm font-medium text-nm-text'
             }
             onPointerDown={handleTitlePointerDown}
+            onPointerUp={handleTitlePointerUp}
             onDoubleClick={handleTitleDoubleClick}
           >
             {noteTitle(node)}
@@ -750,8 +829,10 @@ export default function NoteNode({
 
         <button
           type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => {
+          onPointerDown={(e) => startButtonDrag(e, () => onOpenEdit(node.id))}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
             onOpenEdit(node.id);
           }}
           className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
@@ -849,8 +930,9 @@ export default function NoteNode({
                   minHeight: 0,
                   height: Math.max(48, clampNodeHeight(storedHeight) - TOP_BAR_HEIGHT),
                   overflow: editingBody && !onRequestMobileComposer ? 'hidden' : 'auto',
+                  backgroundColor: nodeBodyFill(fill),
                 }
-              : undefined
+              : { backgroundColor: nodeBodyFill(fill) }
           }
           onPointerDown={(e) => {
             if (e.button !== 0 && e.button !== -1) return;
@@ -942,7 +1024,7 @@ export default function NoteNode({
       )}
       </div>
 
-      {!isRerouteNode(node) ? (
+      {!isRerouteNode(node) && !bodyCollapsed ? (
         <button
           type="button"
           aria-label="Resize node"
@@ -974,7 +1056,8 @@ export default function NoteNode({
             />
           </svg>
         </button>
-      ) : (
+      ) : null}
+      {isRerouteNode(node) ? (
         <button
           type="button"
           aria-label="Move node"
@@ -985,7 +1068,7 @@ export default function NoteNode({
             onStartNodeDrag?.(node.id, e);
           }}
         />
-      )}
+      ) : null}
       {isNoteNode(node) && !isRerouteNode(node) ? (
         <NoteContextMenu
           open={!!noteMenu}

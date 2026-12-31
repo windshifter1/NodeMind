@@ -85,7 +85,56 @@
 }
 
 [data-node-bar] .nm-note-title {
-  cursor: default;
+  cursor: text;
+}
+
+.nm-note-title-edit {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.nm-note-title-input {
+  min-width: 0;
+  flex: 1 1 auto;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--nm-text);
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1.2;
+  outline: none;
+  caret-color: transparent;
+}
+
+.nm-note-title-caret {
+  position: absolute;
+  top: 50%;
+  margin-top: -0.55em;
+  color: var(--nm-text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.98rem;
+  font-weight: 650;
+  line-height: 1;
+  pointer-events: none;
+  animation: nm-title-caret 1s steps(1) infinite;
+}
+
+@keyframes nm-title-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-note-title-caret {
+    animation: none;
+  }
 }
 
 [data-note-node] {
@@ -94,6 +143,11 @@
 
 [data-note-node]:not([data-node-squircle]) {
   border-radius: 999px;
+}
+
+[data-note-node] [data-node-clip] {
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 @supports (corner-shape: squircle) {
@@ -105,6 +159,10 @@
 
   [data-note-node][data-node-squircle] {
     border-radius: calc(var(--nm-radius-node, 1.25rem) * 1.45);
+  }
+
+  [data-note-node][data-node-squircle] [data-node-clip] {
+    border-radius: inherit;
   }
 }
 

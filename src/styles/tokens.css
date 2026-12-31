@@ -1,61 +1,60 @@
 /*
- * 60-30-10 palette: green #365143, sand #E6D8BC, sage #9AB1A5.
- * Dark: lighter green canvas, darker green sidebar, sand nodes.
- * Light reverses that: sand sidebar and canvas, lighter green nodes.
+ * Quiet pine, sage, and oat surfaces.
+ * Light: sage sidebar and node headers, mist canvas, lighter node bodies.
+ * Dark: forest charcoal cards and canvas.
+ * Accent marks active controls, selection, and live connectors.
  */
 
 :root,
 html[data-theme='light'] {
-  --nm-base: #365143;
-  --nm-accent: #9ab1a5;
-  --nm-accent-ink: #1c2420;
+  --nm-base: #2c442c;
+  --nm-accent: #365143;
+  --nm-accent-ink: #f4efe4;
   --nm-contrast: 1;
 
   --nm-weight-chrome: 300;
   --nm-weight-chrome-active: 400;
   --nm-weight-chrome-title: 500;
 
-  --nm-page: #e6d8bc;
-  --nm-elevated: #ede3cf;
-  --nm-canvas: #e6d8bc;
+  --nm-page: #b6c3ba;
+  --nm-elevated: #ffffff;
+  --nm-canvas: #f4f5f4;
   --nm-canvas-dot: transparent;
-  --nm-canvas-ink: #365143;
+  --nm-canvas-ink: #2c442c;
   --nm-grid-line: #365143;
   --nm-grid-hover: #365143;
-  --nm-panel: #ede3cf;
-  --nm-chrome: #ede3cf;
-  --nm-header: #d8cdb2;
-  --nm-sidebar: #e6d8bc;
-  --nm-hover: color-mix(in srgb, #365143 10%, transparent);
-  --nm-hover-strong: color-mix(in srgb, #365143 16%, transparent);
-  --nm-border: color-mix(in srgb, #365143 24%, transparent);
-  --nm-border-strong: color-mix(in srgb, #365143 38%, transparent);
-  --nm-divider: color-mix(in srgb, #365143 18%, transparent);
-  --nm-text: #365143;
-  --nm-text-secondary: #3f5849;
-  --nm-text-muted: #445c4d;
-  --nm-text-faint: #485f4f;
-  --nm-text-subtle: #4f6454;
-  --nm-label: #445c4d;
-  --nm-overlay: color-mix(in srgb, #365143 46%, transparent);
-  --nm-edge: #365143;
-  --nm-edge-pending: #9ab1a5;
-  --nm-input: #ede3cf;
-  --nm-option: #ede3cf;
-  --nm-option-text: #365143;
-  --nm-tooltip: #ede3cf;
-  --nm-tooltip-text: #365143;
-  --nm-terminal-bg: #ede3cf;
-  --nm-terminal-text: #365143;
+  --nm-panel: #ffffff;
+  --nm-chrome: #ffffff;
+  --nm-header: #f7f8f7;
+  --nm-sidebar: #b6c3ba;
+  --nm-hover: color-mix(in srgb, #2c442c 8%, transparent);
+  --nm-hover-strong: color-mix(in srgb, #2c442c 12%, transparent);
+  --nm-border: #a3b3aa;
+  --nm-border-strong: #8fa198;
+  --nm-divider: #a3b3aa;
+  --nm-text: #2c442c;
+  --nm-text-secondary: #3d5640;
+  --nm-text-muted: #4d6550;
+  --nm-text-faint: #5a715c;
+  --nm-text-subtle: #6a7f6c;
+  --nm-label: #4d6550;
+  --nm-overlay: color-mix(in srgb, #2c442c 36%, transparent);
+  --nm-edge: #8f9e96;
+  --nm-edge-pending: #365143;
+  --nm-input: #ffffff;
+  --nm-option: #ffffff;
+  --nm-option-text: #2c442c;
+  --nm-tooltip: #ffffff;
+  --nm-tooltip-text: #2c442c;
+  --nm-terminal-bg: #ffffff;
+  --nm-terminal-text: #2c442c;
   --nm-terminal-prompt: var(--nm-accent);
-  --nm-bin: #ede3cf;
-  --nm-shadow: 0 0 0 1px color-mix(in srgb, #365143 12%, transparent),
-    0 1px 2px color-mix(in srgb, #365143 8%, transparent),
-    0 8px 24px color-mix(in srgb, #365143 12%, transparent);
-  --nm-shadow-sm: 0 1px 2px color-mix(in srgb, #365143 10%, transparent);
-  --nm-node-bg: #365143;
-  --nm-node-shadow: 0 1px 2px color-mix(in srgb, #1c2420 12%, transparent),
-    0 8px 18px color-mix(in srgb, #1c2420 18%, transparent);
+  --nm-bin: #ffffff;
+  --nm-shadow: 0 2px 6px rgb(0 0 0 / 0.06);
+  --nm-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --nm-node-bg: #b6c3ba;
+  --nm-node-border: #a3b3aa;
+  --nm-node-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
   --nm-node-bar: transparent;
   --nm-glass-shadow: 0 1px 2px color-mix(in srgb, #365143 10%, transparent);
   --nm-canvas-glow-a: transparent;
@@ -76,25 +75,25 @@ html[data-theme='light'] {
   --nm-scrollbar-thumb: color-mix(in srgb, var(--nm-text) 28%, transparent);
   --nm-scrollbar-thumb-hover: color-mix(in srgb, var(--nm-text) 46%, transparent);
 
-  --background: 40 45.7% 82%;
-  --foreground: 148.9 20% 26.5%;
-  --card: 40 40% 87%;
-  --card-foreground: 148.9 20% 26.5%;
-  --popover: 40 40% 87%;
-  --popover-foreground: 148.9 20% 26.5%;
-  --primary: 148.7 12.8% 64.9%;
-  --primary-foreground: 150 12% 12.5%;
-  --secondary: 40 40% 78%;
-  --secondary-foreground: 148.9 20% 26.5%;
-  --muted: 40 40% 78%;
-  --muted-foreground: 146 16% 31%;
-  --accent: 148.7 12.8% 64.9%;
-  --accent-foreground: 150 12% 12.5%;
+  --background: 120 6% 96%;
+  --foreground: 120 21% 22%;
+  --card: 36 33% 97%;
+  --card-foreground: 120 21% 22%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 120 21% 22%;
+  --primary: 149 20% 26%;
+  --primary-foreground: 40 30% 95%;
+  --secondary: 140 8% 94%;
+  --secondary-foreground: 120 21% 22%;
+  --muted: 140 8% 94%;
+  --muted-foreground: 130 12% 35%;
+  --accent: 149 20% 26%;
+  --accent-foreground: 40 30% 95%;
   --destructive: 6 40% 56.6%;
   --destructive-foreground: 40 20% 97%;
-  --border: 148.9 14% 62%;
-  --input: 40 40% 87%;
-  --ring: 148.7 12.8% 64.9%;
+  --border: 140 10% 67%;
+  --input: 0 0% 100%;
+  --ring: 149 20% 26%;
   --radius: 0.5rem;
   --font-heading: "Syne", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Syne", ui-sans-serif, system-ui, sans-serif;
@@ -103,70 +102,70 @@ html[data-theme='light'] {
 }
 
 html[data-theme='dark'] {
-  --nm-base: #1f2f27;
-  --nm-accent: #9ab1a5;
+  --nm-base: #16201b;
+  --nm-accent: #c86d51;
   --nm-accent-ink: #1c2420;
 
-  --nm-page: #1f2f27;
-  --nm-elevated: #2c4237;
-  --nm-canvas: #273a30;
+  --nm-page: #121a16;
+  --nm-elevated: #1c2822;
+  --nm-canvas: #16201b;
   --nm-canvas-dot: transparent;
   --nm-canvas-ink: #e6d8bc;
-  --nm-grid-line: #9ab1a5;
-  --nm-grid-hover: #9ab1a5;
-  --nm-panel: #2c4237;
-  --nm-chrome: #273a30;
-  --nm-header: #31483c;
-  --nm-sidebar: #1f2f27;
+  --nm-grid-line: #ffffff;
+  --nm-grid-hover: #ffffff;
+  --nm-panel: #1c2822;
+  --nm-chrome: #1c2822;
+  --nm-header: #1a2620;
+  --nm-sidebar: #121a16;
   --nm-hover: color-mix(in srgb, #e6d8bc 8%, transparent);
-  --nm-hover-strong: color-mix(in srgb, #e6d8bc 14%, transparent);
-  --nm-border: color-mix(in srgb, #9ab1a5 28%, transparent);
-  --nm-border-strong: color-mix(in srgb, #9ab1a5 42%, transparent);
-  --nm-divider: color-mix(in srgb, #9ab1a5 22%, transparent);
+  --nm-hover-strong: color-mix(in srgb, #e6d8bc 12%, transparent);
+  --nm-border: #31443a;
+  --nm-border-strong: #3d5448;
+  --nm-divider: #31443a;
   --nm-text: #e6d8bc;
-  --nm-text-secondary: #c8bfa6;
-  --nm-text-muted: #bab39b;
-  --nm-text-faint: #c8bfa6;
-  --nm-text-subtle: #aea992;
-  --nm-label: #c8bfa6;
-  --nm-overlay: color-mix(in srgb, #101814 62%, transparent);
-  --nm-edge: #e6d8bc;
-  --nm-edge-pending: #9ab1a5;
-  --nm-input: #31483c;
-  --nm-option: #31483c;
+  --nm-text-secondary: #cfc3a8;
+  --nm-text-muted: #b7ad96;
+  --nm-text-faint: #c4baa4;
+  --nm-text-subtle: #9e9786;
+  --nm-label: #cfc3a8;
+  --nm-overlay: color-mix(in srgb, #0b100e 62%, transparent);
+  --nm-edge: #5c7367;
+  --nm-edge-pending: #c86d51;
+  --nm-input: #1c2822;
+  --nm-option: #1c2822;
   --nm-option-text: #e6d8bc;
-  --nm-tooltip: #31483c;
+  --nm-tooltip: #1c2822;
   --nm-tooltip-text: #e6d8bc;
-  --nm-terminal-bg: #1b2821;
+  --nm-terminal-bg: #141c18;
   --nm-terminal-text: #e6d8bc;
   --nm-terminal-prompt: var(--nm-accent);
-  --nm-bin: #2c4237;
-  --nm-shadow: 0 0 0 1px color-mix(in srgb, #e6d8bc 8%, transparent), 0 8px 28px color-mix(in srgb, #000 40%, transparent);
-  --nm-shadow-sm: 0 1px 2px color-mix(in srgb, #000 35%, transparent);
-  --nm-node-bg: #2c4237;
-  --nm-node-shadow: 0 2px 4px color-mix(in srgb, #000 28%, transparent),
-    0 10px 22px color-mix(in srgb, #000 36%, transparent);
+  --nm-bin: #1c2822;
+  --nm-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
+  --nm-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.24);
+  --nm-node-bg: #202e27;
+  --nm-node-border: #31443a;
+  --nm-node-shadow: 0 2px 6px rgb(0 0 0 / 0.22);
   --nm-glass-shadow: none;
 
-  --background: 150 18% 14.5%;
+  --background: 150 18% 10.5%;
   --foreground: 40 45.7% 82%;
-  --card: 148 20% 21.5%;
+  --card: 148 18% 15%;
   --card-foreground: 40 45.7% 82%;
-  --popover: 148 20% 21.5%;
+  --popover: 150 16% 13%;
   --popover-foreground: 40 45.7% 82%;
-  --primary: 148.7 12.8% 64.9%;
+  --primary: 16 51% 55%;
   --primary-foreground: 150 12% 12.5%;
-  --secondary: 148 18% 18%;
+  --secondary: 150 16% 13%;
   --secondary-foreground: 40 45.7% 82%;
-  --muted: 148 18% 18%;
-  --muted-foreground: 40 22% 68%;
-  --accent: 148.7 12.8% 64.9%;
+  --muted: 150 16% 13%;
+  --muted-foreground: 40 18% 68%;
+  --accent: 16 51% 55%;
   --accent-foreground: 150 12% 12.5%;
   --destructive: 6 42% 33.6%;
   --destructive-foreground: 0 0% 98%;
-  --border: 148 14% 24%;
-  --input: 148 18% 23%;
-  --ring: 148.7 12.8% 64.9%;
+  --border: 148 16% 23%;
+  --input: 150 16% 13%;
+  --ring: 16 51% 55%;
 }
 
 html[data-density='compact'] {

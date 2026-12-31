@@ -1,13 +1,13 @@
 import { paletteColour } from './palette.js';
 
-/** Palette anchors: lighter green, sand, and sage emphasis. */
+/** Palette anchors: paper and charcoal cards, with pine and oat identity colours. */
 
 export const PARCHMENT_CANVAS = '#365143';
 export const PARCHMENT_FRAME = '#E6D8BC';
 export const PARCHMENT_STRONG = '#9AB1A5';
 
-export const NODE_FILL_LIGHT = PARCHMENT_CANVAS;
-export const NODE_FILL_DARK = PARCHMENT_FRAME;
+export const NODE_FILL_LIGHT = '#B6C3BA';
+export const NODE_FILL_DARK = '#202E27';
 export const NODE_DEFAULT_FILL = NODE_FILL_LIGHT;
 
 const LEGACY_PARCHMENT = {
@@ -22,7 +22,14 @@ const LEGACY_PARCHMENT = {
 const THEME_NODE_FILLS = new Set([
   NODE_FILL_LIGHT.toLowerCase(),
   NODE_FILL_DARK.toLowerCase(),
+  '#365143',
+  '#e6d8bc',
   '#273a30',
+  '#f8f3ed',
+  '#c6d2cd',
+  '#d2dad6',
+  '#faf8f5',
+  '#b6c3ba',
   ...Object.keys(LEGACY_PARCHMENT),
 ]);
 
@@ -64,7 +71,7 @@ export function optionalNodeSize(value) {
 
 function hexToRgb(hex) {
   const h = String(hex || '').replace('#', '');
-  if (h.length !== 6) return { r: 230, g: 216, b: 188 };
+  if (h.length !== 6) return { r: 250, g: 248, b: 245 };
   return {
     r: parseInt(h.slice(0, 2), 16),
     g: parseInt(h.slice(2, 4), 16),
@@ -93,9 +100,15 @@ export function nodeChromeShades(fillHex = NODE_DEFAULT_FILL) {
   const fill = typeof fillHex === 'string' && fillHex.startsWith('#') ? fillHex : NODE_DEFAULT_FILL;
   return {
     fill,
-    border: mixHex(fill, paletteColour(readNodeTheme(), 'accent'), 0.55),
-    socket: mixHex(fill, paletteColour(readNodeTheme(), 'accent'), 0.72),
+    border: mixHex(fill, paletteColour(readNodeTheme(), 'text'), 0.28),
+    socket: mixHex(fill, paletteColour(readNodeTheme(), 'text'), 0.42),
   };
+}
+
+/** Body sits slightly lighter than the header fill. */
+export function nodeBodyFill(fillHex = NODE_DEFAULT_FILL) {
+  const fill = typeof fillHex === 'string' && fillHex.startsWith('#') ? fillHex : NODE_DEFAULT_FILL;
+  return mixHex(fill, '#ffffff', 0.16);
 }
 
 export function nodeFillColor(node, theme = readNodeTheme()) {

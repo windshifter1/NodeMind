@@ -25,7 +25,7 @@ export function applyDocumentTheme(pref) {
   document.documentElement.setAttribute('data-theme-pref', pref || 'light');
   document.documentElement.classList.toggle('dark', value === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', value === 'dark' ? '#1f2f27' : '#e6d8bc');
+  if (meta) meta.setAttribute('content', value === 'dark' ? '#121a16' : '#b6c3ba');
   applyPalette(value);
 }
 

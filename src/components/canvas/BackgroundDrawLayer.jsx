@@ -551,7 +551,7 @@ export default function BackgroundDrawLayer({
 const StrokeGraphic = memo(function StrokeGraphic({ stroke, selected, smooth = false }) {
   const d = pointsToPath(stroke.points, { smooth });
   if (!d) return null;
-  const color = stroke.color || '#334155';
+  const color = stroke.color || '#365143';
   const width = Math.max(1, Number(stroke.width) || 3);
 
   return (

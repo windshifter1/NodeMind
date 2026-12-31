@@ -13,4 +13,12 @@ export const DEV_LABS = [
     route: '/dev/labs/edge-organise',
     status: 'wip',
   },
+  {
+    id: 'colours',
+    title: 'Colour lab',
+    description:
+      'Adjust the current light and dark part colours with hex codes and saturation/lightness sliders.',
+    route: '/dev/labs/colours',
+    status: 'wip',
+  },
 ];

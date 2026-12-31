@@ -142,3 +142,69 @@
   position: relative;
   overflow: hidden;
 }
+
+.devws-colour-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.devws-colour-panel {
+  width: 18.5rem;
+  flex: 0 0 18.5rem;
+  overflow: auto;
+  padding: 0.85rem 0.9rem 1.25rem;
+  background: #1a1d26;
+  border-right: 1px solid #2a2f3a;
+  color: #e8eaef;
+}
+
+.devws-colour-row {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2a2f3a;
+}
+
+.devws-colour-row__head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.devws-colour-swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 4px;
+  border: 1px solid #3d4556;
+  flex: 0 0 auto;
+}
+
+.devws-colour-label {
+  flex: 1;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.devws-colour-hex {
+  width: 5.6rem;
+  border: 1px solid #3d4556;
+  border-radius: 6px;
+  background: #12141a;
+  color: #e8eaef;
+  font: 0.75rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 0.3rem 0.4rem;
+}
+
+.devws-colour-slider {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr 1.8rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  color: #9aa3b5;
+}
+
+.devws-colour-slider input {
+  width: 100%;
+}

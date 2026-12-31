@@ -5,6 +5,7 @@ import {
   clampNodeWidth,
   nodeChromeShades,
   nodeFillColor,
+  nodeInk,
   optionalNodeSize,
 } from '@/lib/nodePalette';
 import {
@@ -196,6 +197,7 @@ export default function NoteNode({
   onTextEditChange,
 }) {
   const nodeRef = useRef(null);
+  const suppressCheckClickRef = useRef(false);
   const mathView = isMathNode(node) ? getMathView(node) : null;
   const bodyCollapsed = isNodeBodyCollapsed(node);
   const bodySlots = useMemo(() => {
@@ -257,8 +259,9 @@ export default function NoteNode({
       Math.max(MATH_NODE_MIN_WIDTH, titleWidth, needed)
     );
   }, [editingTitle, titleDraft, node, mathPreviewWidth, bodyCollapsed, storedWidth]);
-  const fill = nodeFillColor(node);
+  const fill = nodeFillColor(node, darkNodes ? 'dark' : 'light');
   const shades = nodeChromeShades(fill);
+  const ink = nodeInk(fill);
   const noteParts = isNoteNode(node) ? splitNoteMarkdown(node.content, displayNodeTitle(node)) : null;
 
   useLayoutEffect(() => {
@@ -447,6 +450,7 @@ export default function NoteNode({
       data-node-sized={storedHeight ? '1' : undefined}
       data-liquid-spawn={liquidSpawn ? '1' : undefined}
       data-cursor-label={isRerouteNode(node) ? undefined : noteTitle(node)}
+      data-cursor-pinned={(editingTitle || editingBody) && !isRerouteNode(node) ? '' : undefined}
       className={`absolute select-none overflow-visible${isRerouteNode(node) ? '' : ' nm-node-target'}`}
       onFocusCapture={(e) => {
         const field = e.target;
@@ -499,6 +503,14 @@ export default function NoteNode({
         overflow: 'visible',
         zIndex: node.z,
         '--nm-node-accent': fill,
+        '--nm-text': ink.text,
+        '--nm-text-secondary': ink.secondary,
+        '--nm-text-muted': ink.muted,
+        '--nm-text-faint': ink.faint,
+        '--nm-hover': ink.hover,
+        '--nm-input': ink.input,
+        '--nm-border': ink.border,
+        color: ink.text,
         borderWidth: borderW,
         borderStyle: 'solid',
         borderColor: selected ? 'var(--nm-accent)' : shades.border,
@@ -844,7 +856,26 @@ export default function NoteNode({
             if (e.button !== 0 && e.button !== -1) return;
             if (mobileComposerActive) return;
             e.stopPropagation();
-            if (e.target?.closest?.('.spring-check')) return;
+            const check = e.target?.closest?.('.spring-check');
+            if (check) {
+              if (onRequestMobileComposer || editingBody || !finePointer) return;
+              suppressCheckClickRef.current = false;
+              const startX = e.clientX;
+              const startY = e.clientY;
+              const onCheckMove = (ev) => {
+                if (Math.abs(ev.clientX - startX) + Math.abs(ev.clientY - startY) > 3) {
+                  suppressCheckClickRef.current = true;
+                }
+              };
+              const onCheckUp = () => {
+                window.removeEventListener('pointermove', onCheckMove);
+                window.removeEventListener('pointerup', onCheckUp);
+              };
+              window.addEventListener('pointermove', onCheckMove);
+              window.addEventListener('pointerup', onCheckUp);
+              onStartNodeDrag?.(node.id, e, { armed: true });
+              return;
+            }
             if (onRequestMobileComposer) {
               e.preventDefault();
               onRequestMobileComposer(node.id, 'content');
@@ -857,6 +888,12 @@ export default function NoteNode({
             }
             onCancelNodeDrag?.();
             onSelectNode?.(node.id, e);
+          }}
+          onClickCapture={(e) => {
+            if (!e.target?.closest?.('.spring-check') || !suppressCheckClickRef.current) return;
+            e.preventDefault();
+            e.stopPropagation();
+            suppressCheckClickRef.current = false;
           }}
           onDoubleClick={(e) => {
             if (onRequestMobileComposer) return;

@@ -93,6 +93,7 @@ export default function CanvasBoard({
   searchQuery = '',
   originId = null,
   onMaximizeNode,
+  noteFocusOpen = false,
 }) {
   const graphOrientation = normalizeOrientation(orientation);
   const edgeDisplay = edgeCurveFan
@@ -947,6 +948,10 @@ export default function CanvasBoard({
       // Tapping/dragging a node dismisses the add-node menu.
       if (pickerOpenRef.current) onPickerClose?.();
 
+      e.preventDefault();
+      boardRef.current?.setAttribute('data-node-dragging', '');
+      window.getSelection()?.removeAllRanges();
+
       const shiftKey = e.shiftKey;
       const currentSelection = selectedNodeIdsRef.current;
       let dragIds;
@@ -1111,6 +1116,8 @@ export default function CanvasBoard({
 
   const cancelNodeDrag = useCallback(() => {
     const { ids } = dragVisual.current;
+    boardRef.current?.removeAttribute('data-node-dragging');
+    window.getSelection()?.removeAllRanges();
     dragReleaseRef.current = null;
     draggingNodeRef.current = null;
     if (dragVisual.current.raf) {
@@ -1208,8 +1215,10 @@ export default function CanvasBoard({
       overBinRef.current = false;
       setOverBin(false);
       binRectRef.current = null;
+      boardRef.current?.removeAttribute('data-node-dragging');
       return;
     }
+    boardRef.current?.setAttribute('data-node-dragging', '');
     draggingNodeRef.current = draggingNode;
 
     const restoreDragOrigins = () => {
@@ -1243,6 +1252,8 @@ export default function CanvasBoard({
     const onMove = (e) => {
       let drag = draggingNodeRef.current;
       if (!drag) return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed) selection.removeAllRanges();
 
       // Zoom / multi-touch owns the gesture — keep node world positions pinned.
       if (pinch.current.active) {
@@ -1770,17 +1781,20 @@ export default function CanvasBoard({
           </span>
         </div>
       )}
-      <TargetCursor
-        container={boardRef}
-        targetSelector=".nm-node-target"
-        cursorColor="var(--nm-text)"
-        cursorColorOnTarget="var(--nm-text)"
-        blendMode="normal"
-        paused={drawMode}
-        centered={!!textEditNodeId}
-        hideDefaultCursor={!drawMode && !textEditNodeId}
-        showLabel
-      />
+      {noteFocusOpen ? null : (
+        <TargetCursor
+          container={boardRef}
+          targetSelector=".nm-node-target"
+          cursorColor="var(--nm-canvas-ink)"
+          cursorColorOnTarget="var(--nm-canvas-ink)"
+          blendMode="normal"
+          paused={drawMode}
+          centered={!!textEditNodeId}
+          pinSelector=".nm-node-target[data-cursor-pinned]"
+          hideDefaultCursor={!drawMode && !textEditNodeId}
+          showLabel
+        />
+      )}
     </div>
   );
 }

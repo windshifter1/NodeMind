@@ -32,7 +32,7 @@ function findTrigger(node) {
 function preferredSide(el) {
   if (el.closest('.nm-sidebar')) return 'right';
   if (el.closest('.nm-agent')) return 'left';
-  if (el.closest('.nm-topbar, .nm-toolbar')) return 'bottom';
+  if (el.closest('.nm-float-chrome, .nm-topbar, .nm-toolbar')) return 'bottom';
   return 'bottom';
 }
 

@@ -32,8 +32,8 @@ let introSerial = 0;
 
 function readGridColors() {
   return {
-    line: readToken('--nm-grid-line', '#a19e98'),
-    hover: readToken('--nm-grid-hover', '#a19e98'),
+    line: readToken('--nm-grid-line', '#365143'),
+    hover: readToken('--nm-grid-hover', '#365143'),
   };
 }
 
@@ -86,7 +86,7 @@ export default function ShapeGridBackground({
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-a11y-contrast'],
+      attributeFilter: ['data-theme', 'data-a11y-contrast', 'data-palette'],
     });
     return () => observer.disconnect();
   }, []);

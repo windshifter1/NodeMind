@@ -11,10 +11,10 @@
   left: 0;
   box-sizing: border-box;
   border-style: solid;
-  border-color: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  border-color: var(--target-cursor-color, var(--nm-canvas-ink, #365143));
   transform-origin: 0 0;
   will-change: transform;
-  filter: drop-shadow(0 0 0.7px var(--nm-canvas, #dbd6cf)) drop-shadow(0 0 1.2px var(--nm-canvas, #dbd6cf));
+  filter: drop-shadow(0 0 0.7px var(--nm-canvas, #e6d8bc)) drop-shadow(0 0 1.2px var(--nm-canvas, #e6d8bc));
 }
 
 .target-cursor__dot {
@@ -22,16 +22,16 @@
   top: 0;
   left: 0;
   border-radius: 50%;
-  background: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  background: var(--target-cursor-color, var(--nm-canvas-ink, #365143));
   will-change: transform;
-  box-shadow: 0 0 0 1px var(--nm-canvas, #dbd6cf);
+  box-shadow: 0 0 0 1px var(--nm-canvas, #e6d8bc);
 }
 
 .target-cursor__label {
   position: absolute;
   top: 0;
   left: 0;
-  color: var(--target-cursor-color, var(--nm-text, #2c2a26));
+  color: var(--target-cursor-color, var(--nm-canvas-ink, #365143));
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
@@ -39,6 +39,6 @@
   opacity: 0;
   will-change: transform, opacity;
   text-shadow:
-    0 0 2px var(--nm-canvas, #dbd6cf),
-    0 1px 0 var(--nm-canvas, #dbd6cf);
+    0 0 2px var(--nm-canvas, #e6d8bc),
+    0 1px 0 var(--nm-canvas, #e6d8bc);
 }

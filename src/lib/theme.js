@@ -1,3 +1,5 @@
+import { applyPalette } from './palette';
+
 const STORAGE_KEY = 'thoughts-canvas-node-theme-v2';
 
 export function readStoredTheme() {
@@ -23,7 +25,8 @@ export function applyDocumentTheme(pref) {
   document.documentElement.setAttribute('data-theme-pref', pref || 'light');
   document.documentElement.classList.toggle('dark', value === 'dark');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', value === 'dark' ? '#1d1c1a' : '#c4c0b9');
+  if (meta) meta.setAttribute('content', value === 'dark' ? '#1f2f27' : '#e6d8bc');
+  applyPalette(value);
 }
 
 export function persistTheme(pref) {

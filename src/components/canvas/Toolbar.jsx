@@ -13,7 +13,24 @@ import {
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { useTutorialHighlight } from '@/hooks/useTutorialHighlight';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
+import { WarmTooltip } from '@/react-bits';
 import ToolbarButton from '@/ui/components/ToolbarButton';
+
+const TOOLTIP_PROPS = {
+  side: 'bottom',
+  surfaceColor: 'var(--nm-elevated)',
+  inkColor: 'var(--nm-text)',
+  size: 'sm',
+  radius: 8,
+};
+
+function Tip({ content, children, disabled = false }) {
+  return (
+    <WarmTooltip content={content} disabled={disabled} {...TOOLTIP_PROPS}>
+      {children}
+    </WarmTooltip>
+  );
+}
 
 function AutoOrganiseAllIcon({ size = 15 }) {
   return (
@@ -122,8 +139,9 @@ function ToolbarGroup({ icon: Icon, title, options, dataOnboarding }) {
       onMouseEnter={() => canHover.current && !clickOnlyOpen && setHoverOpen(true)}
       onMouseLeave={() => canHover.current && !clickOnlyOpen && setHoverOpen(false)}
     >
+      <Tip content={title}>
       <ToolbarButton
-        title={title}
+        aria-label={title}
         active={open}
         onClick={() => {
           setClickedOpen((value) => {
@@ -141,17 +159,18 @@ function ToolbarGroup({ icon: Icon, title, options, dataOnboarding }) {
       >
         <Icon size={16} />
       </ToolbarButton>
+      </Tip>
       <div className={`nm-toolbar-glide ${open ? 'is-open' : ''}`} aria-hidden={!open}>
         <div className="nm-toolbar-glide__inner">
           <div className="nm-toolbar-glide__row" role="menu">
             {options.map(({ label, icon: OptionIcon, action, disabled = false, title: optionTitle, tutorialEvent }) => (
+              <Tip key={label} content={optionTitle || label} disabled={!open}>
               <button
-                key={label}
                 type="button"
                 role="menuitem"
                 onClick={() => !disabled && run(action, tutorialEvent)}
                 disabled={disabled}
-                title={optionTitle || label}
+                aria-label={optionTitle || label}
                 tabIndex={open && !disabled ? 0 : -1}
                 className={`nm-toolbar__btn nm-toolbar-glide__item ${
                   disabled ? 'is-disabled' : ''
@@ -159,6 +178,7 @@ function ToolbarGroup({ icon: Icon, title, options, dataOnboarding }) {
               >
                 <OptionIcon size={16} />
               </button>
+              </Tip>
             ))}
           </div>
           <div className="nm-toolbar-glide__underline" aria-hidden="true" />
@@ -210,32 +230,37 @@ export default function Toolbar({
         data-onboarding="toolbar"
         className={chromeClass}
       >
+        <Tip content={drawMode ? 'Draw mode (tools on canvas)' : 'Draw on canvas background'}>
         <ToolbarButton
           active={drawMode}
           onClick={() => {
             if (!drawMode) patchBg({ tool: 'pen' });
             onToggleDrawMode?.();
           }}
-          title={drawMode ? 'Draw mode (tools on canvas)' : 'Draw on canvas background'}
+          aria-label={drawMode ? 'Draw mode (tools on canvas)' : 'Draw on canvas background'}
           className="shrink-0"
           data-onboarding="toolbar-draw"
         >
           <Paintbrush size={16} strokeWidth={1.75} />
         </ToolbarButton>
+        </Tip>
         <div className="mx-0.5 h-6 w-px shrink-0 bg-nm-divider sm:mx-1" />
         <span data-onboarding="toolbar-recenter" className="inline-flex shrink-0">
+          <Tip content="Recenter">
           <ToolbarButton
             onClick={() => {
               onRecenter();
               emitTutorial('toolbar.recenter');
             }}
-            title="Recenter"
+            aria-label="Recenter"
           >
             <Home size={16} />
           </ToolbarButton>
+          </Tip>
         </span>
         {!drawMode && showMobileSelection && (
           <span data-onboarding="toolbar-selection" className="inline-flex shrink-0">
+            <Tip content={selectionArmed ? 'Selection Mode armed — drag on canvas' : 'Selection Mode'}>
             <ToolbarButton
               data-selection-arm-button
               active={selectionArmed}
@@ -244,17 +269,20 @@ export default function Toolbar({
                 onToggleSelectionArm();
                 if (next) emitTutorial('toolbar.selection.arm');
               }}
-              title={selectionArmed ? 'Selection Mode armed — drag on canvas' : 'Selection Mode'}
+              aria-label={selectionArmed ? 'Selection Mode armed — drag on canvas' : 'Selection Mode'}
             >
               <SquareDashed size={16} />
             </ToolbarButton>
+            </Tip>
           </span>
         )}
         {!drawMode ? (
           <>
-            <ToolbarButton onClick={() => onOpenSearch?.()} title="Search nodes" className="shrink-0">
+            <Tip content="Search nodes">
+            <ToolbarButton onClick={() => onOpenSearch?.()} aria-label="Search nodes" className="shrink-0">
               <Search size={16} strokeWidth={1.75} />
             </ToolbarButton>
+            </Tip>
             <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-nm-divider sm:mx-1 sm:block" />
             <ToolbarGroup
               icon={Wrench}
@@ -281,26 +309,34 @@ export default function Toolbar({
             />
           </>
         ) : null}
-        <ToolbarButton onClick={onOpenTerminal} title="Terminal">
+        <Tip content="Terminal">
+        <ToolbarButton onClick={onOpenTerminal} aria-label="Terminal">
           <Terminal size={16} />
         </ToolbarButton>
+        </Tip>
+        <Tip content="Share">
         <ToolbarButton
           onClick={() => onOpenShare?.()}
-          title="Share"
+          aria-label="Share"
           className="shrink-0"
         >
           <Share2 size={16} />
         </ToolbarButton>
+        </Tip>
+        <Tip content="Save">
         <ToolbarButton
           onClick={() => onOpenSave?.()}
-          title="Save"
+          aria-label="Save"
           className="shrink-0"
         >
           <Save size={16} />
         </ToolbarButton>
-        <ToolbarButton onClick={onClear} title="Clear all">
+        </Tip>
+        <Tip content="Clear all">
+        <ToolbarButton onClick={onClear} aria-label="Clear all">
           <Trash2 size={16} />
         </ToolbarButton>
+        </Tip>
       </div>
     </>
   );

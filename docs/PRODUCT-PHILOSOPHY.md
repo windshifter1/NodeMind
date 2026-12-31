@@ -18,13 +18,13 @@ Noded is a **local graph for thinking**. One visual grammar inspired by Linear /
 
 | Topic | Rule |
 |-------|------|
-| Surfaces | 60% canvas `#DBD6CF`, 30% frame `#C4C0B9`, 10% emphasis `#A19E98` |
-| Accent | `--nm-accent` (parchment strong `#A19E98`); semantic red/amber/green only when needed |
+| Surfaces | Dark: lighter green canvas, darker green sidebar, sand nodes. Light reverses that: sand sidebar and canvas, lighter green `#365143` nodes. Emphasis `#9AB1A5`. |
+| Accent | `--nm-accent` (`#9AB1A5`); semantic red/amber/green only when needed |
 | Type | UI body font + JetBrains Mono for terminal and markdown source |
 | Radius | ~6–10px on chrome; notes use a squircle (`--nm-radius-node`) |
 | Icons | ~16–18px, 1.75 stroke |
 | Motion | ~240ms `cubic-bezier(0.32, 0.72, 0, 1)` for drawers and keyboard-synced chrome |
-| Canvas | Pan-synced shape grid; empty canvas stays parchment |
+| Canvas | Pan-synced shape grid; empty canvas stays the 60% field |
 | Product noun | **Canvas** / **Canvases** in UI (code may say `workspace`) |
 
 **UnifiedUI** implements this grammar. Narrow viewports use the **same tokens** with reflow (see UNIFIED-UI.md). The old liquid-glass mobile stack has been removed.

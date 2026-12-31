@@ -12,6 +12,7 @@ import {
 import NoteMarkdown from './NoteMarkdown';
 import { handleEnclosedPairKeyDown, rangeFromSelection } from '@/lib/noteEditActions';
 import { displayNodeTitle, isNoteNode } from '@/lib/nodeTypes';
+import { nodeFillColor, nodeInk } from '@/lib/nodePalette';
 
 export default function NoteFocusDialog({ node, open, onClose, onSave }) {
   const [draft, setDraft] = useState('');
@@ -70,12 +71,27 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
     persist(syncTitleIntoMarkdown(draft, title), title);
   };
 
+  const fill = node ? nodeFillColor(node) : undefined;
+  const ink = fill ? nodeInk(fill) : null;
+
   return (
     <div
       className="nm-note-focus"
       role="dialog"
       aria-modal="true"
       aria-label="Maximise note"
+      style={
+        fill && ink
+          ? {
+              '--nm-focus-paper': fill,
+              '--nm-focus-ink': ink.text,
+              '--nm-text': ink.text,
+              '--nm-text-muted': ink.muted,
+              background: fill,
+              color: ink.text,
+            }
+          : undefined
+      }
       onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => {
         if (!note) return;

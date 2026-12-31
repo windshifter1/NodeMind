@@ -26,5 +26,6 @@ export function matchDevWorkspacePath(path = getAppPath()) {
 export function devWorkspaceLabId(rest) {
   if (!rest) return 'hub';
   if (rest === 'labs/edge-organise' || rest.startsWith('labs/edge-organise/')) return 'edge-organise';
+  if (rest === 'labs/colours' || rest.startsWith('labs/colours/')) return 'colours';
   return rest.split('/')[0] || 'hub';
 }

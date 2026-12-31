@@ -19,11 +19,13 @@ import SelectionOpMenu from '@/components/canvas/SelectionOpMenu';
 import MathsCreditDialog from '@/components/canvas/MathsCreditDialog';
 import CanvasContextMenu from '@/components/canvas/CanvasContextMenu';
 import NoteFocusDialog from '@/components/canvas/NoteFocusDialog';
+import { MentionDeck } from '@/react-bits';
 import { LayerSwitcher } from '@/ui';
 import { packVaultZip, vaultZipName } from '@/lib/vault/exportZip';
 import { openVaultFolder, restoreGrantedVault, syncWorkspaceToVault } from '@/lib/vault/syncWorkspace';
 import OnboardingTour from '@/components/onboarding/OnboardingTour';
 import { useWorkspaces } from '@/hooks/useWorkspaces';
+import { subscribePalette } from '@/lib/palette';
 import { useNearbyShare } from '@/hooks/useNearbyShare';
 import {
   Copy,
@@ -52,14 +54,19 @@ import {
 } from '@/lib/canvasConstants';
 import {
   allowsMultipleInputs,
+  displayNodeTitle,
   fieldsForKind,
   isMathNode,
+  isRerouteNode,
   isSelectionOpNode,
   isSingleInputTransformNode,
   isUnitConvertNode,
+  nodeTypeLabel,
   usesInputSlots,
   NODE_KIND,
 } from '@/lib/nodeTypes';
+import { nodeFillColor } from '@/lib/nodePalette';
+import { nodeMatchesSearch, nodeTags, parseSearchQuery } from '@/lib/nodeTags';
 import { evaluateMathGraph } from '@/lib/cas/evalGraph';
 import { evaluateDataGraph } from '@/lib/dataEvalGraph';
 import { parseNumericInput } from '@/lib/units';
@@ -86,6 +93,7 @@ import {
   readStoredA11yFont,
   readStoredDensity,
   readStoredTheme,
+  resolveTheme,
 } from '@/lib/theme';
 import { downloadBlob } from '@/lib/shareCanvas';
 import {
@@ -109,7 +117,7 @@ function clampZoom(z) {
 
 function RestoreScreen() {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-nm-canvas text-sm text-nm-text-muted">
+    <div className="flex h-full w-full items-center justify-center bg-nm-canvas text-sm" style={{ color: 'var(--nm-canvas-ink)' }}>
       Restoring canvases…
     </div>
   );
@@ -131,6 +139,8 @@ function CanvasReady({
   workspaces,
 } = {}) {
   const { state, dispatch, active, persistStatus, retrySave } = workspaces;
+  const [paletteTick, setPaletteTick] = useState(0);
+  useEffect(() => subscribePalette(() => setPaletteTick((tick) => tick + 1)), []);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [editingNodeId, setEditingNodeId] = useState(null);
@@ -168,6 +178,7 @@ function CanvasReady({
   const [drawMode, setDrawMode] = useState(false);
   const [nodeSearch, setNodeSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchPicks, setSearchPicks] = useState([]);
   const [canvasMenu, setCanvasMenu] = useState(null);
   const [focusNodeId, setFocusNodeId] = useState(null);
   const [isDesktop, setIsDesktop] = useState(() => isDesktopPlatform());
@@ -1070,6 +1081,65 @@ function CanvasReady({
     cameraAnimRef.current = requestAnimationFrame(tick);
   }, []);
 
+  const panToNode = useCallback((node) => {
+    if (!node) return;
+    const { width, height } = nodeSizeForLayout(node);
+    const board = document.querySelector('[data-canvas-board]')?.getBoundingClientRect();
+    const viewW = board?.width || window.innerWidth;
+    const viewH = board?.height || window.innerHeight;
+    const z = zoomRef.current;
+    animateCamera(
+      {
+        x: viewW / 2 - (node.x + width / 2) * z,
+        y: viewH / 2 - (node.y + height / 2) * z,
+      },
+      z
+    );
+  }, [animateCamera]);
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setNodeSearch('');
+    setSearchPicks([]);
+  }, []);
+
+  const searchItems = useMemo(
+    () =>
+      (active.nodes || [])
+        .filter((node) => !isRerouteNode(node))
+        .map((node) => ({
+          id: node.id,
+          name: displayNodeTitle(node),
+          type: node.kind || 'note',
+          typeLabel: nodeTypeLabel(node.kind),
+          color: nodeFillColor(node, resolveTheme(nodeTheme)),
+          keywords: `${node.content || ''} ${nodeTags(node).join(' ')}`,
+        })),
+    [active.nodes, nodeTheme, paletteTick]
+  );
+
+  const matchSearchItem = useCallback(
+    (item, query) => {
+      const node = (active.nodes || []).find((row) => row.id === item.id);
+      return node ? nodeMatchesSearch(node, parseSearchQuery(query)) : false;
+    },
+    [active.nodes]
+  );
+
+  const handleSearchPicks = useCallback(
+    (ids) => {
+      const added = ids.find((id) => !searchPicks.includes(id));
+      setSearchPicks(ids);
+      setSelectedNodeIds(ids);
+      if (!added) return;
+      const target = (active.nodes || []).find((row) => row.id === added);
+      if (!target) return;
+      dispatch({ type: 'BRING_TO_FRONT', id: target.id });
+      panToNode(target);
+    },
+    [active.nodes, dispatch, panToNode, searchPicks]
+  );
+
   const recenterView = useCallback(() => {
     const nodes = active.nodes || [];
     const board = document.querySelector('[data-canvas-board]')?.getBoundingClientRect();
@@ -1122,7 +1192,11 @@ function CanvasReady({
     onClear: handleClear,
     onOpenShare: () => setShareMenuOpen(true),
     onOpenSave: () => setSaveMenuOpen(true),
-    onOpenSearch: () => setSearchOpen(true),
+    onOpenSearch: () => {
+      setSearchPicks([]);
+      setNodeSearch('');
+      setSearchOpen(true);
+    },
     onOpenTerminal: () => setTerminalOpen(true),
     onAutoOrganise: autoOrganise,
     onOrganiseSelected: organiseSelected,
@@ -1189,7 +1263,6 @@ function CanvasReady({
         ) : null}
         <AppChrome
           workspaceName={active.name}
-          zoom={zoom}
           toolbarProps={toolbarProps}
           mobileProps={mobileChromeProps}
         />
@@ -1225,7 +1298,7 @@ function CanvasReady({
         onSelectionChange={setSelectedNodeIds}
         selectionArmed={selectionArmed}
         onSelectionArmConsumed={() => setSelectionArmed(false)}
-        darkNodes={nodeTheme === 'dark'}
+        darkNodes={resolveTheme(nodeTheme) === 'dark'}
         spawnNodeIds={spawnNodeIds}
         spawnRipples={spawnRipples}
         onSpawnRippleEnd={clearSpawnRipple}
@@ -1268,6 +1341,7 @@ function CanvasReady({
         onRequestMobileComposer={!isDesktop ? openMobileNodeComposer : undefined}
         searchQuery={nodeSearch}
         originId={active.originId || selectedNodeIds[0] || null}
+        noteFocusOpen={!!focusNodeId}
         onMaximizeNode={(id) => {
           const node = active.nodes.find((n) => n.id === id);
           if (!node || node.kind === 'reroute') return;
@@ -1313,27 +1387,35 @@ function CanvasReady({
         />
       </div>
       {searchOpen ? (
-        <div className="absolute left-1/2 top-3 z-[46] flex w-[min(22rem,86vw)] -translate-x-1/2 items-center gap-2 rounded-lg border border-nm-border bg-nm-panel p-2 shadow-lg">
-          <input
-            autoFocus
-            value={nodeSearch}
-            onChange={(e) => setNodeSearch(e.target.value)}
+        <div
+          className="absolute left-1/2 top-14 z-[46] flex w-[min(24rem,90vw)] -translate-x-1/2 items-start gap-2"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <MentionDeck
+            className="min-w-0 flex-1"
+            items={searchItems}
+            value={searchPicks}
+            onChange={handleSearchPicks}
+            onQueryChange={setNodeSearch}
+            onEscape={closeSearch}
+            matchItem={matchSearchItem}
             placeholder="Search nodes or #tags"
-            className="min-w-0 flex-1 rounded-md border border-nm-border bg-nm-input px-2 py-1.5 text-sm text-nm-text outline-none"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setSearchOpen(false);
-                setNodeSearch('');
-              }
-            }}
+            ariaLabel="Search nodes or #tags"
+            maxItems={999}
+            side="bottom"
+            showType
+            showAt={false}
+            autoFocus
+            background="var(--nm-panel)"
+            color="var(--nm-text)"
+            accent="var(--nm-accent)"
+            width="100%"
+            radius={14}
           />
           <button
             type="button"
-            className="rounded-md px-2 py-1 text-xs text-nm-text-muted hover:bg-nm-hover hover:text-nm-text"
-            onClick={() => {
-              setSearchOpen(false);
-              setNodeSearch('');
-            }}
+            className="mt-2 shrink-0 rounded-md px-2 py-1 text-xs text-nm-text-muted hover:bg-nm-hover hover:text-nm-text"
+            onClick={closeSearch}
           >
             Close
           </button>
@@ -1362,7 +1444,11 @@ function CanvasReady({
             y: canvasMenu.worldY,
           });
         }}
-        onSearch={() => setSearchOpen(true)}
+        onSearch={() => {
+          setSearchPicks([]);
+          setNodeSearch('');
+          setSearchOpen(true);
+        }}
       />
       </div>
       <NoteFocusDialog
@@ -1525,7 +1611,7 @@ function CanvasReady({
           }
           setZoom(next);
         }}
-        darkNodes={nodeTheme === 'dark'}
+        darkNodes={resolveTheme(nodeTheme) === 'dark'}
       />
 
       {persistStatus.lastError && (

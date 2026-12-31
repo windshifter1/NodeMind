@@ -18,7 +18,7 @@ export function emptyBackgroundArt() {
     images: [],
     tool: 'pan',
     penWidth: 3,
-    color: '#334155',
+    color: '#365143',
     eraseMode: 'stroke', // stroke | area
   };
 }

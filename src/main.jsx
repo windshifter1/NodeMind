@@ -31,7 +31,7 @@ if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' i
   })
 }
 
-applyDocumentTheme(readStoredTheme())
+applyDocumentTheme(readStoredTheme());
 applyDensity(readStoredDensity())
 applyA11yFont(readStoredA11yFont())
 applyA11yContrast(readStoredA11yContrast())

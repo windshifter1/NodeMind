@@ -1,7 +1,7 @@
 /**
  * Vendored from React Bits Target Cursor (DavidHDev/react-bits).
  * Source: https://reactbits.dev/animations/target-cursor
- * Local changes: center the lock while a node is edited, recenter on the pointer when editing ends, keep the lock following resize and canvas movement, and treat overlays as outside the canvas.
+ * Local changes: center the lock while a node is edited, recenter on the pointer when editing ends, keep a pinned outline on selected nodes, keep the lock following resize and canvas movement, treat overlays as outside the canvas, and hide the lock while settings or dialogs are open.
  */
 'use client';
 
@@ -23,6 +23,20 @@ const spring = (state, goal, stiffness, damping, dt) => {
 
 const resolveElement = value => (value && 'current' in value ? value.current : value) || null;
 
+const OVERLAY_SELECTOR = [
+  '[aria-modal="true"]:not([data-onboarding-tour])',
+  '[role="dialog"]:not([data-onboarding-tour])',
+  '[role="alertdialog"]',
+  '.nm-dialog-root',
+  '.nm-dialog-overlay',
+  '.nm-dialog-panel',
+  '.nm-context-menu',
+  '[data-node-type-menu]',
+  '[data-selection-op-menu]'
+].join(',');
+
+const overlayOpen = () => !!document.querySelector(OVERLAY_SELECTOR);
+
 const TargetCursor = ({
   targetSelector = '.cursor-target',
   cursorColor = '#ffffff',
@@ -42,7 +56,8 @@ const TargetCursor = ({
   clickEffect = true,
   container,
   paused = false,
-  centered = false
+  centered = false,
+  pinSelector = ''
 }) => {
   const [host, setHost] = useState(null);
   const rootRef = useRef(null);
@@ -68,7 +83,8 @@ const TargetCursor = ({
     clickEffect,
     container,
     paused,
-    centered
+    centered,
+    pinSelector
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -108,6 +124,7 @@ const TargetCursor = ({
     let lastLabel = '';
     let lastColor = '';
     let lastScope = null;
+    const pins = new Map();
 
     const scopeOf = () => resolveElement(settingsRef.current.container);
 
@@ -121,7 +138,7 @@ const TargetCursor = ({
       }
       const selector = scope ? '[data-target-cursor-scope]' : 'html';
       const rule =
-        s.hideDefaultCursor && pointer.inside && !s.paused
+        s.hideDefaultCursor && pointer.inside && !s.paused && !overlayOpen()
           ? `${selector}, ${selector} * { cursor: none !important; }`
           : '';
       if (style.textContent !== rule) style.textContent = rule;
@@ -164,20 +181,91 @@ const TargetCursor = ({
       }
     };
 
+    const placeCorners = (corners, cx, cy, halfW, halfH, radius, degrees, opacity) => {
+      const turnRad = (degrees * Math.PI) / 180;
+      const cos = Math.cos(turnRad);
+      const sin = Math.sin(turnRad);
+      const local = [
+        [-halfW, -halfH],
+        [halfW, -halfH],
+        [halfW, halfH],
+        [-halfW, halfH]
+      ];
+      corners.forEach((corner, i) => {
+        if (!corner) return;
+        const [lx, ly] = local[i];
+        const x = cx + lx * cos - ly * sin;
+        const y = cy + lx * sin + ly * cos;
+        corner.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(CORNER_ANGLES[i] + degrees).toFixed(2)}deg)`;
+        corner.style.opacity = opacity;
+      });
+    };
+
+    const dropPin = (el, pin) => {
+      pin.corners.forEach(corner => corner.remove());
+      pins.delete(el);
+      resizeObserver?.unobserve(el);
+    };
+
+    const syncPins = () => {
+      const s = settingsRef.current;
+      const selector = s.pinSelector;
+      const scope = scopeOf();
+      const next = new Set();
+      if (selector && !s.paused && !overlayOpen()) {
+        const rootEl = scope || document;
+        rootEl.querySelectorAll(selector).forEach(el => {
+          if (scope && !scope.contains(el)) return;
+          next.add(el);
+        });
+      }
+      pins.forEach((pin, el) => {
+        if (!next.has(el) || !el.isConnected) pin.leaving = true;
+        else pin.leaving = false;
+      });
+      next.forEach(el => {
+        if (pins.has(el)) return;
+        const corners = CORNER_ANGLES.map(() => {
+          const corner = document.createElement('span');
+          corner.className = 'target-cursor__corner';
+          root.appendChild(corner);
+          return corner;
+        });
+        pins.set(el, {
+          corners,
+          lock: { x: 0, v: 0 },
+          radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
+          leaving: false
+        });
+        resizeObserver?.observe(el);
+      });
+    };
+
     const frame = now => {
       raf = 0;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
+      const blocked = overlayOpen();
+      if (blocked) {
+        pointer.inside = false;
+        pointer.pressed = false;
+        lockOn(null);
+        presence.x = 0;
+        presence.v = 0;
+        lock.x = 0;
+        lock.v = 0;
+      }
+      syncPins();
 
     if (target && !target.isConnected) lockOn(null);
-    if (s.centered) {
+    if (s.centered && !blocked) {
       if (!target && pointer.inside) lockOn(findTarget(pointer.x, pointer.y));
-    } else if (!s.paused && pointer.seen) {
+    } else if (!s.paused && pointer.seen && !blocked) {
       lockOn(pointer.inside ? findTarget(pointer.x, pointer.y) : null);
     }
     const rect = target ? target.getBoundingClientRect() : null;
-    const locked = !!rect && (pointer.inside || s.centered);
+    const locked = !!rect && !blocked && (pointer.inside || s.centered);
     const frozen = !!s.paused && !s.centered;
       const snapW = 4.6 / s.hoverDuration;
       const snapK = snapW * snapW;
@@ -268,6 +356,48 @@ const TargetCursor = ({
         corner.style.height = `${s.cornerSize}px`;
         corner.style.borderWidth = `${s.thickness}px 0 0 ${s.thickness}px`;
         corner.style.borderTopLeftRadius = `${r.toFixed(2)}px`;
+        corner.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+      });
+
+      let pinsLive = false;
+      pins.forEach((pin, el) => {
+        const covered = el === target && locked;
+        const shown = !pin.leaving && !covered && el.isConnected;
+        spring(pin.lock, shown ? 1 : 0, snapK, snapC, dt);
+        if (covered) {
+          pin.lock.x = 0;
+          pin.lock.v = 0;
+          pin.corners.forEach(corner => {
+            corner.style.opacity = '0';
+          });
+          return;
+        }
+        if (pin.lock.x < 0.01 && pin.leaving) {
+          dropPin(el, pin);
+          return;
+        }
+        pinsLive = true;
+        const pinRect = el.getBoundingClientRect();
+        const amount = Math.max(0, Math.min(1, pin.lock.x));
+        const pinR = s.matchRadius ? Math.min(pin.radius + Math.max(0, s.padding), s.cornerSize) : 0;
+        const pinW = (s.size / 2) + ((pinRect.width / 2 + s.padding) - s.size / 2) * amount;
+        const pinH = (s.size / 2) + ((pinRect.height / 2 + s.padding) - s.size / 2) * amount;
+        pin.corners.forEach(corner => {
+          corner.style.width = `${s.cornerSize}px`;
+          corner.style.height = `${s.cornerSize}px`;
+          corner.style.borderWidth = `${s.thickness}px 0 0 ${s.thickness}px`;
+          corner.style.borderTopLeftRadius = `${pinR.toFixed(2)}px`;
+        });
+        placeCorners(
+          pin.corners,
+          pinRect.left + pinRect.width / 2,
+          pinRect.top + pinRect.height / 2,
+          pinW,
+          pinH,
+          pinR,
+          0,
+          amount.toFixed(3)
+        );
       });
 
       const dot = dotRef.current;
@@ -276,6 +406,7 @@ const TargetCursor = ({
         dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(3)})`;
         dot.style.width = `${s.dotSize}px`;
         dot.style.height = `${s.dotSize}px`;
+        dot.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
       }
 
       const label = labelRef.current;
@@ -283,7 +414,7 @@ const TargetCursor = ({
         const text = s.showLabel && target ? target.getAttribute('data-cursor-label') || '' : '';
         if (text && text !== lastLabel) label.textContent = text;
         if (text) lastLabel = text;
-        const shown = text ? Math.max(0, Math.min(1, lock.x)) : 0;
+        const shown = text ? Math.max(0, Math.min(1, lock.x)) * Math.max(0, Math.min(1, presence.x)) : 0;
         label.style.transform = `translate3d(${left.toFixed(2)}px, ${(top - 8).toFixed(2)}px, 0) translateY(-100%) translateY(${((1 - shown) * 4).toFixed(2)}px)`;
         label.style.opacity = shown.toFixed(3);
       }
@@ -294,20 +425,21 @@ const TargetCursor = ({
         root.style.setProperty('--target-cursor-color', color);
         lastColor = color;
       }
-      root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+      root.style.opacity = blocked ? '0' : pinsLive || presence.x > 0.002 ? '1' : Math.max(0, Math.min(1, presence.x)).toFixed(3);
 
       const resting =
         !pointer.inside &&
         presence.x < 0.002 &&
         Math.abs(presence.v) < 0.002 &&
         Math.abs(lock.x) < 0.002 &&
-        Math.abs(press.x) < 0.002;
+        Math.abs(press.x) < 0.002 &&
+        !pinsLive;
       const spinning = pointer.inside && !locked && spinSpeed > 0.0001;
       const moving =
         Math.abs(centerX.v) + Math.abs(centerY.v) + Math.abs(halfW.v) + Math.abs(halfH.v) + Math.abs(turn.v) > 0.01 ||
         Math.abs(goalX - centerX.x) + Math.abs(goalY - centerY.x) > 0.05 ||
         Math.abs(lock.v) + Math.abs(press.v) + Math.abs(presence.v) > 0.001;
-      if (!resting && (spinning || moving || locked)) raf = requestAnimationFrame(frame);
+      if (!resting && (spinning || moving || locked || pinsLive)) raf = requestAnimationFrame(frame);
       else last = 0;
     };
 
@@ -333,6 +465,7 @@ const TargetCursor = ({
       wake();
     };
     const insideScope = (x, y, element) => {
+      if (overlayOpen()) return false;
       const scope = scopeOf();
       if (!scope) return true;
       const hit = elementAt(x, y, element);
@@ -409,6 +542,18 @@ const TargetCursor = ({
     document.documentElement.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
 
+    const overlayObserver = typeof MutationObserver === 'function'
+      ? new MutationObserver(() => {
+          if (!overlayOpen()) return;
+          pointer.inside = false;
+          pointer.pressed = false;
+          lockOn(null);
+          hideCursor();
+          wake();
+        })
+      : null;
+    overlayObserver?.observe(document.body, { childList: true, subtree: true });
+
     return () => {
       cancelAnimationFrame(raf);
       wakeRef.current = null;
@@ -418,8 +563,11 @@ const TargetCursor = ({
       window.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('wheel', onScroll, { capture: true });
       resizeObserver?.disconnect();
+      overlayObserver?.disconnect();
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
+      pins.forEach(pin => pin.corners.forEach(corner => corner.remove()));
+      pins.clear();
       lastScope?.removeAttribute('data-target-cursor-scope');
       style.remove();
     };

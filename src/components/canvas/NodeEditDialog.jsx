@@ -4,10 +4,10 @@ import OptionHelpRow from './OptionHelpRow';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { nodeTags } from '@/lib/nodeTags';
 import { isNoteNode } from '@/lib/nodeTypes';
-import { NODE_DEFAULT_FILL, resolveParchmentColor } from '@/lib/nodePalette';
+import { NODE_DEFAULT_FILL, nodeFillColor } from '@/lib/nodePalette';
 
 const COLORS = [
-  '#C4C0B9', '#DBD6CF', '#A19E98', '#AE8E80',
+  '#365143', '#E6D8BC', '#9AB1A5', '#AE8E80',
   '#97A38C', '#8D97A2', '#A28D97', '#849780',
   '#AD9770', '#8D8A85',
 ];
@@ -30,7 +30,7 @@ export default function NodeEditDialog({
 
   useEffect(() => {
     if (node) {
-      setColor(resolveParchmentColor(node.color || NODE_DEFAULT_FILL));
+      setColor(nodeFillColor(node));
       setPinned(!!node.pinned);
       setOrigin(originId === node.id);
       setTagsText(nodeTags(node).join(', '));

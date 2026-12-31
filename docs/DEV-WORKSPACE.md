@@ -13,6 +13,7 @@ Personal dashboard for **experiments only**. It does **not** ship in production 
 |-----|------|
 | `/dev` | Hub listing labs (`devManifest.js`) |
 | `/dev/labs/edge-organise` | Compare legacy organise vs shipping edge-aware vs node-spread |
+| `/dev/labs/colours` | Edit the current light and dark part colours |
 
 ## Add a lab
 

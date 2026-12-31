@@ -6,12 +6,12 @@ Built by **Windshifter**.
 
 ## Features
 
-- Infinite pan/zoom parchment canvas with Markdown notes (KaTeX) and legacy Math CAS nodes
+- Infinite pan/zoom canvas with Markdown notes (KaTeX) and legacy Math CAS nodes
 - Multiple workspaces with custom names, colours, and icons
 - Vault zip of `.md` notes + `canvas.yaml`; optional desktop folder access; legacy JSON import
 - Send the current workspace to another open NodeMind session on this network, or outside it with a 6-character code
 - Copy workspace contents as plain text
-- Dark/light parchment themes
+- Dark/light themes on the 60-30-10 palette
 - No login, no server — works fully offline after first load (fonts are bundled in the build; install from Safari once while online, then use from the home screen)
 
 ## Local development

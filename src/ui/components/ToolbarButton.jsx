@@ -8,6 +8,7 @@ export default function ToolbarButton({
   children,
   onClick,
   title,
+  'aria-label': ariaLabel,
   disabled = false,
   active = false,
   className = '',
@@ -18,6 +19,7 @@ export default function ToolbarButton({
       type="button"
       onClick={disabled ? undefined : onClick}
       title={title}
+      aria-label={ariaLabel || title}
       disabled={disabled}
       data-selection-arm-button={selectionArmButton ? '' : undefined}
       className={`nm-toolbar__btn inline-flex shrink-0 items-center justify-center rounded-md p-1.5 transition ${

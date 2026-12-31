@@ -161,12 +161,30 @@ function TreeBadge({ badge }) {
 }
 
 export const TreeItem = forwardRef(function TreeItem(
-  { id, label, icon, badge, disabled, className, onClick, onMouseEnter, onMouseLeave, ...props },
+  {
+    id,
+    label,
+    icon,
+    badge,
+    disabled,
+    className,
+    onClick,
+    onMouseEnter,
+    onMouseLeave,
+    children,
+    expanded = false,
+    onExpandedChange,
+    ...props
+  },
   ref,
 ) {
   const { selectedId, variant, activeColor, onSelect, onHover, tabStop } = useTreeContext();
   const selected = selectedId === id;
-  return (
+  const kids = Children.toArray(children).filter(Boolean);
+  const branch = kids.length > 0;
+  const contentId = useId();
+
+  const row = (
     <button
       {...props}
       ref={ref}
@@ -174,12 +192,19 @@ export const TreeItem = forwardRef(function TreeItem(
       type="button"
       role="treeitem"
       aria-selected={selected}
+      aria-expanded={branch ? expanded : undefined}
+      aria-controls={branch ? contentId : undefined}
       aria-disabled={disabled}
       disabled={disabled}
       tabIndex={tabStop === id ? 0 : -1}
       onClick={(event) => {
         onClick?.(event);
         if (disabled || event.defaultPrevented) return;
+        if (branch && event.target.closest?.('[data-tree-twist]')) {
+          event.preventDefault();
+          onExpandedChange?.(!expanded);
+          return;
+        }
         event.currentTarget.focus({ preventScroll: true });
         onSelect(id);
       }}
@@ -202,7 +227,40 @@ export const TreeItem = forwardRef(function TreeItem(
       />
       <span className="nm-file-tree__label">{label}</span>
       <TreeBadge badge={badge} />
+      {branch ? (
+        <span
+          data-tree-twist
+          className="nm-file-tree__twist"
+          aria-hidden="true"
+        >
+          <ChevronRight
+            size={14}
+            strokeWidth={1.75}
+            className={`nm-file-tree__chevron${expanded ? ' is-open' : ''}`}
+          />
+        </span>
+      ) : null}
     </button>
+  );
+
+  if (!branch) return row;
+
+  return (
+    <div role="none" className="nm-file-tree__branch">
+      {row}
+      <div
+        id={contentId}
+        role="group"
+        aria-label={label}
+        aria-hidden={!expanded}
+        {...(expanded ? {} : { inert: '' })}
+        className={`nm-file-tree__fold nm-file-tree__fold--nested${expanded ? ' is-open' : ''}`}
+      >
+        <div className="nm-file-tree__fold-inner">
+          <TreeList role="none">{kids}</TreeList>
+        </div>
+      </div>
+    </div>
   );
 });
 

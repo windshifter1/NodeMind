@@ -106,14 +106,21 @@ function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
         </TreeFolder>
       );
     }
+    const kids = node.children || [];
     return (
       <TreeItem
         key={node.id}
         id={node.id}
         label={node.name}
         icon={<WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={1.75} />}
+        expanded={kids.length ? openIds.includes(node.id) : undefined}
+        onExpandedChange={kids.length ? (nextOpen) => onToggle(node.id, nextOpen) : undefined}
         {...dragProps}
-      />
+      >
+        {kids.length ? (
+          <CanvasTreeItems nodes={kids} openIds={openIds} onToggle={onToggle} drag={drag} />
+        ) : null}
+      </TreeItem>
     );
   });
 }
@@ -146,6 +153,9 @@ export default function AppSidebar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [openIds, setOpenIds] = useState([]);
   const [dragging, setDragging] = useState(false);
+  const [railPhase, setRailPhase] = useState(() => (collapsed ? 'closed' : 'open'));
+  const [textIn, setTextIn] = useState(false);
+  const railCollapsedRef = useRef(collapsed);
   const searchInputRef = useRef(null);
   const dragIdRef = useRef(null);
   const isDrawer = overlay || push;
@@ -212,8 +222,48 @@ export default function AppSidebar({
     });
   }, [activeId, workspaces, folders]);
 
-  const railCollapsed = collapsed && !isDrawer;
+  useEffect(() => {
+    const wasCollapsed = railCollapsedRef.current;
+    railCollapsedRef.current = collapsed;
+    if (isDrawer) {
+      setRailPhase('open');
+      setTextIn(false);
+      return undefined;
+    }
+    if (wasCollapsed === collapsed) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (collapsed) {
+      setTextIn(false);
+      if (reduce) {
+        setRailPhase('closed');
+        return undefined;
+      }
+      setRailPhase('closing');
+      const id = window.setTimeout(() => setRailPhase('closed'), 260);
+      return () => window.clearTimeout(id);
+    }
+    if (reduce) {
+      setRailPhase('open');
+      return undefined;
+    }
+    setRailPhase('opening');
+    const id = window.setTimeout(() => {
+      setRailPhase('open');
+      setTextIn(true);
+    }, 160);
+    const clear = window.setTimeout(() => setTextIn(false), 420);
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(clear);
+    };
+  }, [collapsed, isDrawer]);
+
+  const railCollapsed = !isDrawer && (railPhase === 'closed' || railPhase === 'opening');
+  const railNarrow = !isDrawer && railPhase !== 'open';
   const tree = useMemo(() => buildCanvasTree(workspaces, folders), [workspaces, folders]);
+  const activeWorkspace = workspaces.find((workspace) => workspace.id === activeId);
+  const railParentId = activeWorkspace?.parentId || null;
+  const railWorkspaces = workspaces.filter((workspace) => (workspace.parentId || null) === railParentId);
   const filteredTree = useMemo(() => filterCanvasTree(tree, query), [tree, query]);
   const visibleOpenIds = query.trim() ? collectOpenIds(filteredTree) : openIds;
 
@@ -232,7 +282,7 @@ export default function AppSidebar({
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
     },
-      onDrop: (event, parentId) => {
+    onDrop: (event, parentId) => {
       event.preventDefault();
       event.stopPropagation();
       const id = dragIdRef.current || event.dataTransfer.getData('text/plain');
@@ -262,7 +312,7 @@ export default function AppSidebar({
         />
       ) : null}
       <aside
-        className={`nm-sidebar ${railCollapsed ? 'nm-sidebar--collapsed' : ''} ${overlay ? 'nm-sidebar--overlay' : ''} ${push ? 'nm-sidebar--push' : ''} ${isDrawer && open ? 'is-open' : ''}`}
+        className={`nm-sidebar ${railNarrow ? 'nm-sidebar--narrow' : ''} ${railCollapsed ? 'nm-sidebar--collapsed' : ''} ${!isDrawer ? `nm-sidebar--${railPhase}` : ''} ${textIn ? 'nm-sidebar--text-in' : ''} ${overlay ? 'nm-sidebar--overlay' : ''} ${push ? 'nm-sidebar--push' : ''} ${isDrawer && open ? 'is-open' : ''}`}
         data-onboarding="workspace-bar"
         aria-label="Sidebar"
         aria-hidden={isDrawer && !open ? true : undefined}
@@ -338,7 +388,7 @@ export default function AppSidebar({
           }}
         >
           {railCollapsed ? (
-            workspaces.map((ws) => (
+            railWorkspaces.map((ws) => (
               <button
                 key={ws.id}
                 type="button"

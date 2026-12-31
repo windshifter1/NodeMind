@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ShapeGrid from './ShapeGrid';
 
 export const WORLD_CELL = 80;
-export const CANVAS_EDGE_FADE = 0.5;
+export const CANVAS_EDGE_FADE = 0.25;
 
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;

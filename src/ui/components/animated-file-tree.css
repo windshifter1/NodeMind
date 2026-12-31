@@ -26,7 +26,7 @@
 }
 
 .nm-file-tree__active-line {
-  color: var(--nm-accent);
+  color: var(--nm-canvas);
 }
 
 .nm-file-tree__branch {
@@ -136,6 +136,15 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   text-transform: uppercase;
+}
+
+.nm-file-tree__twist {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
 }
 
 .nm-file-tree__chevron {

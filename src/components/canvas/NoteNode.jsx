@@ -709,11 +709,8 @@ export default function NoteNode({
           cursor: editingTitle ? 'text' : 'default',
           backgroundColor: fill,
           borderBottom: bodyCollapsed ? 'none' : '1px solid var(--nm-node-border, var(--nm-border))',
-          // Match the card radius so the bar doesn’t square-poke rounded corners.
-          borderTopLeftRadius: 'inherit',
-          borderTopRightRadius: 'inherit',
-          borderBottomLeftRadius: bodyCollapsed ? 'inherit' : 0,
-          borderBottomRightRadius: bodyCollapsed ? 'inherit' : 0,
+          // The clip owns the corner. A radius here cuts the fill to a different curve.
+          borderRadius: 0,
         }}
       >
         <button

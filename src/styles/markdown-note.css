@@ -152,9 +152,14 @@
 
 @supports (corner-shape: squircle) {
   [data-note-node][data-node-squircle],
-  [data-note-node][data-node-squircle] [data-node-clip],
-  [data-note-node][data-node-squircle] [data-node-bar] {
+  [data-note-node][data-node-squircle] [data-node-clip] {
     corner-shape: squircle;
+  }
+
+  /* Keep the header fill square. The clip cuts it to the node squircle. */
+  [data-note-node][data-node-squircle] [data-node-bar] {
+    border-radius: 0;
+    corner-shape: round;
   }
 
   [data-note-node][data-node-squircle] {

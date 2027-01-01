@@ -222,12 +222,16 @@ html.nm-keyboard-open .nm-mobile__dock {
 }
 
 .nm-mobile__sheet.nm-mobile__chrome {
-  background: oklch(0.22 0.01 260 / 0.52) !important;
-  border-color: oklch(1 0 0 / 0.12);
+  background: color-mix(in srgb, var(--nm-elevated) 96%, transparent) !important;
+  border-color: var(--nm-border);
 }
 
 html[data-theme='light'] .nm-mobile__sheet.nm-mobile__chrome {
-  background: oklch(0.98 0.002 260 / 0.78);
+  background: color-mix(in srgb, var(--nm-elevated) 96%, transparent);
+}
+
+.nm-canvas-search--mobile {
+  top: calc(4.6rem + var(--safe-top));
 }
 
 .nm-mobile__composer-add {
@@ -404,10 +408,10 @@ html[data-a11y-contrast='high'] .nm-mobile__sheet-item {
 }
 
 .nm-mobile__sheet-item span {
-  font-size: inherit;
+  font-size: 0.75rem;
   font-weight: inherit;
   text-align: center;
-  color: var(--nm-text-muted);
+  color: var(--nm-text);
   line-height: 1.2;
 }
 

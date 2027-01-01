@@ -1554,6 +1554,14 @@ html[data-theme='dark'] .nm-draw-pill {
   color: var(--nm-text);
 }
 
+@media (hover: none), (pointer: coarse) {
+  .nm-dialog-close,
+  .nm-settings-panel__close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .nm-settings-body {
   display: grid;
   grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);

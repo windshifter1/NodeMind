@@ -28,6 +28,7 @@ import {
 } from '@/lib/canvasConstants';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import NoteContextMenu from './NoteContextMenu';
+import { longPressPending } from '@/lib/longPress';
 import { handleEnclosedPairKeyDown, rangeFromSelection } from '@/lib/noteEditActions';
 import {
   displayNodeTitle,
@@ -292,6 +293,8 @@ export default function NoteNode({
   const titleInputRef = useRef(null);
   const lastTitleTapRef = useRef(0);
   const titleSecondTapRef = useRef(false);
+  const mobileTitleTapRef = useRef(null);
+  const mobileBodyTapRef = useRef(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [editingBody, setEditingBody] = useState(false);
   const [finePointer, setFinePointer] = useState(
@@ -493,6 +496,10 @@ export default function NoteNode({
     e.stopPropagation();
     if (onRequestMobileComposer) {
       onCancelNodeDrag?.();
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        mobileTitleTapRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+        return;
+      }
       const now = Date.now();
       const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
       if (selected || quickSecondTap) {
@@ -517,6 +524,22 @@ export default function NoteNode({
   };
 
   const handleTitlePointerUp = (e) => {
+    if (onRequestMobileComposer && mobileTitleTapRef.current) {
+      const tap = mobileTitleTapRef.current;
+      mobileTitleTapRef.current = null;
+      if (tap.pointerId !== e.pointerId || longPressPending()) return;
+      if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) return;
+      const now = Date.now();
+      const quickSecondTap = now - lastTitleTapRef.current < DOUBLE_TAP_MS;
+      if (selected || quickSecondTap) {
+        lastTitleTapRef.current = 0;
+        beginTitleEdit();
+        return;
+      }
+      lastTitleTapRef.current = now;
+      onSelectNode?.(node.id, e);
+      return;
+    }
     if (!titleSecondTapRef.current) return;
     titleSecondTapRef.current = false;
     e.preventDefault();
@@ -810,6 +833,9 @@ export default function NoteNode({
             }
             onPointerDown={handleTitlePointerDown}
             onPointerUp={handleTitlePointerUp}
+            onPointerCancel={() => {
+              mobileTitleTapRef.current = null;
+            }}
             onDoubleClick={handleTitleDoubleClick}
           >
             {noteTitle(node)}
@@ -958,6 +984,10 @@ export default function NoteNode({
             }
             if (onRequestMobileComposer) {
               e.preventDefault();
+              if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+                mobileBodyTapRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+                return;
+              }
               onRequestMobileComposer(node.id, 'content');
               return;
             }
@@ -968,6 +998,17 @@ export default function NoteNode({
             }
             onCancelNodeDrag?.();
             onSelectNode?.(node.id, e);
+          }}
+          onPointerUp={(e) => {
+            const tap = mobileBodyTapRef.current;
+            if (!tap || tap.pointerId !== e.pointerId) return;
+            mobileBodyTapRef.current = null;
+            if (longPressPending()) return;
+            if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) return;
+            onRequestMobileComposer?.(node.id, 'content');
+          }}
+          onPointerCancel={() => {
+            mobileBodyTapRef.current = null;
           }}
           onClickCapture={(e) => {
             if (!e.target?.closest?.('.spring-check') || !suppressCheckClickRef.current) return;

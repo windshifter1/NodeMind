@@ -88,6 +88,12 @@
   transition: opacity 160ms ease;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .jelly-radio__skin {
+    height: 44px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .jelly-radio__chip[data-on='false']:not(:disabled):hover .jelly-radio__skin::before {
     opacity: 0.07;

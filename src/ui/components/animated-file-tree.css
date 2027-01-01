@@ -40,6 +40,7 @@
   position: relative;
   display: flex;
   height: 32px;
+  min-height: 32px;
   width: 100%;
   min-width: 0;
   cursor: pointer;
@@ -198,6 +199,13 @@
     margin-bottom: 0;
     opacity: 0;
     transform: translateX(-6px);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .nm-file-tree__row {
+    height: 44px;
+    min-height: 44px;
   }
 }
 

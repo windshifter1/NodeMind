@@ -509,6 +509,18 @@
   min-width: 9.5rem;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .nm-context-menu {
+    max-width: min(18rem, calc(100vw - 16px));
+  }
+
+  .nm-context-menu__item {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+  }
+}
+
 html[data-theme='dark'] .nm-context-menu {
   box-shadow: var(--nm-shadow);
 }

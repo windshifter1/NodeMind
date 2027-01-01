@@ -121,6 +121,24 @@
     user-select: text;
     -webkit-touch-callout: default;
   }
+
+  [data-canvas-board],
+  [data-note-node],
+  .nm-sidebar {
+    -webkit-touch-callout: none;
+  }
+
+  [data-note-node] input,
+  [data-note-node] textarea,
+  [data-note-node] [contenteditable='true'] {
+    -webkit-touch-callout: default;
+  }
+
+  button.nm-node-chrome {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 8px;
+  }
 }
 
 /* Short canvas socket / connection hint near a node */

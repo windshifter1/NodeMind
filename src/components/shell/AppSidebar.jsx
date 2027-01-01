@@ -198,6 +198,7 @@ export default function AppSidebar({
   const [sidebarMenu, setSidebarMenu] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const sidebarMenuRef = useRef(null);
+  const menuPointRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [railPhase, setRailPhase] = useState(() => (collapsed ? 'closed' : 'open'));
   const [textIn, setTextIn] = useState(false);
@@ -351,7 +352,16 @@ export default function AppSidebar({
     setOpenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   };
 
+  const rememberMenuPoint = (event) => {
+    const touch = event.touches?.[0] || event.changedTouches?.[0];
+    menuPointRef.current = {
+      x: touch ? touch.clientX : event.clientX,
+      y: touch ? touch.clientY : event.clientY,
+    };
+  };
+
   const onSidebarContextMenuCapture = (event) => {
+    rememberMenuPoint(event);
     const next = resolveSidebarMenuTarget(event, folders);
     sidebarMenuRef.current = next;
     setSidebarMenu(next);
@@ -363,8 +373,15 @@ export default function AppSidebar({
 
   const handleMenuOpenChange = (next) => {
     if (next && !sidebarMenuRef.current) {
-      setMenuOpen(false);
-      return;
+      const point = menuPointRef.current;
+      const hit = point ? document.elementFromPoint(point.x, point.y) : null;
+      const resolved = hit ? resolveSidebarMenuTarget({ target: hit }, folders) : null;
+      if (!resolved) {
+        setMenuOpen(false);
+        return;
+      }
+      sidebarMenuRef.current = resolved;
+      setSidebarMenu(resolved);
     }
     setMenuOpen(next);
     if (!next) {
@@ -405,6 +422,8 @@ export default function AppSidebar({
             aria-label="Sidebar"
             aria-hidden={isDrawer && !open ? true : undefined}
             onContextMenuCapture={onSidebarContextMenuCapture}
+            onPointerDownCapture={rememberMenuPoint}
+            onTouchStartCapture={rememberMenuPoint}
           />
         }
       >
@@ -547,6 +566,16 @@ export default function AppSidebar({
                 onCreate?.();
                 closeIfDrawer();
               }}
+            />
+            <IconButton
+              title="New folder"
+              orb
+              className="nm-sidebar__settings-orb nm-mobile__chrome"
+              onClick={() => {
+                onCreateFolder?.();
+                closeIfDrawer();
+              }}
+              icon={<FolderPlus size={18} strokeWidth={2} />}
             />
             <PushSidebarSettingsOrb
               onClick={() => {

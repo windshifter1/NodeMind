@@ -10,6 +10,7 @@ import {
   Wrench,
   PanelLeft,
   Paintbrush,
+  Search,
 } from 'lucide-react';
 import { squircleRectPath } from '@/lib/squircle';
 import { emitTutorial } from '@/lib/tutorialEvents';
@@ -92,6 +93,7 @@ export default function MobileChrome({
   onBackgroundArtChange,
   onOpenShare,
   onOpenSave,
+  onOpenSearch,
 }) {
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [moreOpenedByTools, setMoreOpenedByTools] = useState(false);
@@ -248,6 +250,14 @@ export default function MobileChrome({
       </div>
 
       <BottomSheet open={moreSheetOpen} title="Tools" onClose={closeMoreSheet}>
+        <SheetItem
+          icon={Search}
+          label="Search"
+          onClick={() => {
+            onOpenSearch?.();
+            closeMoreSheet();
+          }}
+        />
         <SheetItem
           icon={AutoOrganiseAllIcon}
           label="Organise all"

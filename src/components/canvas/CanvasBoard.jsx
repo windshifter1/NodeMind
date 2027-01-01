@@ -28,6 +28,7 @@ import { graphPlotSeriesBySlot } from '@/lib/graphSlots';
 import useSpacePan from '@/hooks/useSpacePan';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
 import { isDesktopPlatform } from '@/lib/onboarding';
+import { longPressPending } from '@/lib/longPress';
 import { clampNodeHeight, clampNodeWidth } from '@/lib/nodePalette';
 import { nodeMatchesSearch, parseSearchQuery } from '@/lib/nodeTags';
 
@@ -803,6 +804,18 @@ export default function CanvasBoard({
       };
       setMarqueeRect(null);
     } else if (pointers.current.size === 0) {
+      if (longPressPending()) {
+        panState.current.panning = false;
+        panState.current.candidate = false;
+        panState.current.marqueing = false;
+        setMarqueeRect(null);
+        try {
+          boardRef.current.releasePointerCapture(e.pointerId);
+        } catch (err) {
+          /* ignore */
+        }
+        return;
+      }
       const wasMarquee = panState.current.marqueing;
       if (wasMarquee && onSelectionChange) {
         const rect = boardRef.current.getBoundingClientRect();

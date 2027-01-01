@@ -25,6 +25,7 @@ import { packVaultZip, vaultZipName } from '@/lib/vault/exportZip';
 import { openVaultFolder, restoreGrantedVault, syncWorkspaceToVault } from '@/lib/vault/syncWorkspace';
 import OnboardingTour from '@/components/onboarding/OnboardingTour';
 import { useWorkspaces } from '@/hooks/useWorkspaces';
+import { installLongPressContextMenu } from '@/lib/longPress';
 import { subscribePalette } from '@/lib/palette';
 import { useNearbyShare } from '@/hooks/useNearbyShare';
 import {
@@ -214,6 +215,8 @@ function CanvasReady({
   useEffect(() => {
     if (isDesktop) setMobileSidebarOpen(false);
   }, [isDesktop]);
+
+  useEffect(() => installLongPressContextMenu(), []);
 
   useEffect(() => {
     applyDocumentTheme(nodeTheme);
@@ -1428,7 +1431,9 @@ function CanvasReady({
       </div>
       {searchOpen ? (
         <div
-          className="absolute left-1/2 top-14 z-[46] flex w-[min(24rem,90vw)] -translate-x-1/2 items-start gap-2"
+          className={`absolute left-1/2 z-[46] flex -translate-x-1/2 items-start gap-2 ${
+            isDesktop ? 'top-14 w-[min(24rem,90vw)]' : 'nm-canvas-search--mobile w-[min(24rem,calc(100vw-1.25rem))]'
+          }`}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <MentionDeck

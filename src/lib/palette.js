@@ -11,7 +11,7 @@ export const PALETTE_PARTS = {
     { id: 'canvas', label: 'Canvas', value: '#F4F5F4' },
     { id: 'nodes', label: 'Nodes', value: '#B6C3BA' },
     { id: 'text', label: 'Text', value: '#2C442C' },
-    { id: 'accent', label: 'Accent', value: '#365143' },
+    { id: 'accent', label: 'Accent', value: '#7A3B4E' },
     { id: 'panels', label: 'Panels', value: '#FFFFFF' },
     { id: 'grid', label: 'Grid', value: '#365143' },
   ],

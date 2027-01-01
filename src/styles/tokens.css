@@ -8,7 +8,7 @@
 :root,
 html[data-theme='light'] {
   --nm-base: #2c442c;
-  --nm-accent: #365143;
+  --nm-accent: #7a3b4e;
   --nm-accent-ink: #f4efe4;
   --nm-contrast: 1;
 
@@ -40,7 +40,7 @@ html[data-theme='light'] {
   --nm-label: #4d6550;
   --nm-overlay: color-mix(in srgb, #2c442c 36%, transparent);
   --nm-edge: #8f9e96;
-  --nm-edge-pending: #365143;
+  --nm-edge-pending: #7a3b4e;
   --nm-input: #ffffff;
   --nm-option: #ffffff;
   --nm-option-text: #2c442c;
@@ -81,19 +81,19 @@ html[data-theme='light'] {
   --card-foreground: 120 21% 22%;
   --popover: 0 0% 100%;
   --popover-foreground: 120 21% 22%;
-  --primary: 149 20% 26%;
+  --primary: 342 35% 35%;
   --primary-foreground: 40 30% 95%;
   --secondary: 140 8% 94%;
   --secondary-foreground: 120 21% 22%;
   --muted: 140 8% 94%;
   --muted-foreground: 130 12% 35%;
-  --accent: 149 20% 26%;
+  --accent: 342 35% 35%;
   --accent-foreground: 40 30% 95%;
   --destructive: 6 40% 56.6%;
   --destructive-foreground: 40 20% 97%;
   --border: 140 10% 67%;
   --input: 0 0% 100%;
-  --ring: 149 20% 26%;
+  --ring: 342 35% 35%;
   --radius: 0.5rem;
   --font-heading: "Syne", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Syne", ui-sans-serif, system-ui, sans-serif;

@@ -10,6 +10,7 @@ html[data-theme='light'] {
   --nm-base: #2c442c;
   --nm-accent: #7a3b4e;
   --nm-accent-ink: #f4efe4;
+  --nm-branch-line: #365143;
   --nm-contrast: 1;
 
   --nm-weight-chrome: 300;
@@ -105,6 +106,7 @@ html[data-theme='dark'] {
   --nm-base: #16201b;
   --nm-accent: #c86d51;
   --nm-accent-ink: #1c2420;
+  --nm-branch-line: var(--nm-accent);
 
   --nm-page: #121a16;
   --nm-elevated: #1c2822;

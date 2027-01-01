@@ -147,7 +147,7 @@ export default function NearbyShareDialog({
           <h2>{title}</h2>
           <div className="flex-1" />
           <button type="button" onClick={onClose} className="nm-dialog-close" title="Close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
 

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { parseNumericInput } from '@/lib/units';
+import { readCornerScale, squircleRectPath } from '@/lib/squircle';
 
 function inputClass(darkNodes, color) {
   return {
@@ -162,7 +163,8 @@ function ChartSvg({ type, points, darkNodes, color }) {
           const base = sy(0);
           const top = Math.min(y, base);
           const height = Math.abs(base - y) || 1;
-          return <rect key={i} x={x} y={top} width={barW} height={height} fill={color} opacity={0.85} rx={2} />;
+          const radius = Math.min(2 * readCornerScale(), barW / 2, height / 2);
+          return <path key={i} d={squircleRectPath(x, top, barW, height, radius)} fill={color} opacity={0.85} />;
         })}
       </svg>
     );

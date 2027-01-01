@@ -599,6 +599,7 @@ export default function NoteNode({
         zIndex: node.z,
         '--nm-node-accent': fill,
         '--nm-text': ink.text,
+        '--nm-node-chrome': ink.chrome,
         '--nm-text-secondary': ink.secondary,
         '--nm-text-muted': ink.muted,
         '--nm-text-faint': ink.faint,
@@ -733,7 +734,7 @@ export default function NoteNode({
             }
             onUpdate({ collapsed: !node.collapsed });
           }}
-          className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+          className="nm-node-chrome relative z-[21] rounded-md p-1 transition hover:bg-nm-hover active:scale-95"
           title={
             isMathNode(node)
               ? `View: ${mathViewLabel(mathView)} — click for ${mathViewLabel(
@@ -764,7 +765,7 @@ export default function NoteNode({
             type="button"
             aria-label="Maximise note"
             title="Maximise"
-            className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+            className="nm-node-chrome relative z-[21] rounded-md p-1 transition hover:bg-nm-hover active:scale-95"
             onPointerDown={(e) => startButtonDrag(e, () => onMaximize(node.id))}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -772,7 +773,7 @@ export default function NoteNode({
               onMaximize(node.id);
             }}
           >
-            <Maximize2 size={14} strokeWidth={1.75} />
+            <Maximize2 size={14} strokeWidth={2} />
           </button>
         ) : null}
 
@@ -781,14 +782,14 @@ export default function NoteNode({
             type="button"
             aria-label="Move node"
             title="Move node"
-            className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+            className="nm-node-chrome relative z-[21] rounded-md p-1 transition hover:bg-nm-hover active:scale-95"
             style={{ cursor: 'grab' }}
             onPointerDown={(e) => {
               e.stopPropagation();
               onStartNodeDrag?.(node.id, e);
             }}
           >
-            <Grip size={14} strokeWidth={1.75} />
+            <Grip size={14} strokeWidth={2} />
           </button>
         ) : null}
 
@@ -805,7 +806,7 @@ export default function NoteNode({
             className={
               isNoteNode(node)
                 ? 'nm-note-title min-w-0 flex-1 truncate px-1'
-                : 'flex-1 truncate px-1 text-sm font-medium text-nm-text'
+                : 'nm-node-chrome flex-1 truncate px-1 text-sm font-medium'
             }
             onPointerDown={handleTitlePointerDown}
             onPointerUp={handleTitlePointerUp}
@@ -817,7 +818,7 @@ export default function NoteNode({
 
         {node.pinned && (
           <span
-            className="relative z-[21] p-1 text-nm-text-muted"
+            className="nm-node-chrome relative z-[21] p-1"
             title="Position pinned"
           >
             <Pin size={14} />
@@ -832,10 +833,10 @@ export default function NoteNode({
             e.preventDefault();
             onOpenEdit(node.id);
           }}
-          className="relative z-[21] rounded-md p-1 text-nm-text-muted transition hover:bg-nm-hover hover:text-nm-text active:scale-95"
+          className="nm-node-chrome relative z-[21] rounded-md p-1 transition hover:bg-nm-hover active:scale-95"
           title="Edit colour & pin"
         >
-          <SlidersHorizontal size={14} strokeWidth={1.75} />
+          <SlidersHorizontal size={14} strokeWidth={2} />
         </button>
 
       </div>

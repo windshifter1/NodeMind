@@ -12,7 +12,7 @@ html, body, #root {
   height: 32px;
   max-width: 11rem;
   padding: 0 0.55rem;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--nm-corner, 1));
   border: 1px solid transparent;
   color: var(--nm-text-muted);
   background: transparent;
@@ -102,7 +102,7 @@ a.bg-indigo-500 {
 .nm-mobile__ws-tab--on {
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--nm-corner, 1));
   border: 1px solid var(--nm-border);
   color: var(--nm-text-secondary);
   background: transparent;

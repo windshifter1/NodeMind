@@ -40,7 +40,7 @@ function TreeIcon({ icon, className }) {
   if (!icon) return null;
   if (isValidElement(icon)) return <span className={className}>{icon}</span>;
   const Icon = icon;
-  return <Icon className={className} size={16} strokeWidth={1.75} />;
+  return <Icon className={className} size={16} strokeWidth={2} />;
 }
 
 export function TreeSvgLines({ offsets, selectedOffset, variant, activeColor, className }) {
@@ -174,6 +174,7 @@ export const TreeItem = forwardRef(function TreeItem(
     children,
     expanded = false,
     onExpandedChange,
+    exiting = false,
     ...props
   },
   ref,
@@ -218,7 +219,7 @@ export const TreeItem = forwardRef(function TreeItem(
       }}
       className={`nm-file-tree__row${selected ? ' is-selected' : ''}${
         selected && variant === 'line' ? ' is-line-selected' : ''
-      }${className ? ` ${className}` : ''}`}
+      }${exiting ? ' is-exiting' : ''}${className ? ` ${className}` : ''}`}
     >
       <RowBackground id={id} selected={selected} />
       <TreeIcon
@@ -235,7 +236,7 @@ export const TreeItem = forwardRef(function TreeItem(
         >
           <ChevronRight
             size={14}
-            strokeWidth={1.75}
+            strokeWidth={2}
             className={`nm-file-tree__chevron${expanded ? ' is-open' : ''}`}
           />
         </span>
@@ -276,6 +277,7 @@ function TreeBranch({
   disabled,
   className,
   section,
+  exiting = false,
   draggable,
   onDragStart,
   onDragOver,
@@ -318,7 +320,7 @@ function TreeBranch({
         }}
         onMouseEnter={() => onHover(section || disabled ? null : id)}
         onMouseLeave={() => onHover(null)}
-        className={`nm-file-tree__row${section ? ' nm-file-tree__row--section' : ''}`}
+        className={`nm-file-tree__row${section ? ' nm-file-tree__row--section' : ''}${exiting ? ' is-exiting' : ''}`}
       >
         {!section && (
           <>
@@ -332,14 +334,14 @@ function TreeBranch({
           <ChevronDown
             aria-hidden="true"
             size={14}
-            strokeWidth={1.75}
+            strokeWidth={2}
             className={`nm-file-tree__chevron${expanded ? '' : ' is-collapsed'}`}
           />
         ) : (
           <ChevronRight
             aria-hidden="true"
             size={14}
-            strokeWidth={1.75}
+            strokeWidth={2}
             className={`nm-file-tree__chevron${expanded ? ' is-open' : ''}`}
           />
         )}

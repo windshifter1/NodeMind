@@ -1,7 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useRef } from 'react';
 import {
-  ChevronRight,
   Clipboard,
   ClipboardPaste,
   Copy,
@@ -19,19 +17,21 @@ import {
   replaceRange,
   wrapRange,
 } from '@/lib/noteEditActions';
+import {
+  AnchoredContextMenu,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '@/ui';
 
-function MenuButton({ icon: Icon, label, chevron = false, active = false, onClick, onPointerEnter }) {
+function MenuItem({ icon: Icon, label, onClick }) {
   return (
-    <button
-      type="button"
-      className={`nm-context-menu__item${active ? ' is-active' : ''}`}
-      onClick={onClick}
-      onPointerEnter={onPointerEnter}
-    >
-      {Icon ? <Icon size={15} strokeWidth={1.75} /> : <span className="nm-context-menu__icon-spacer" />}
+    <ContextMenuItem onClick={onClick}>
+      {Icon ? <Icon size={15} strokeWidth={2} /> : <span className="nm-context-menu__icon-spacer" />}
       <span className="nm-context-menu__label">{label}</span>
-      {chevron ? <ChevronRight size={14} strokeWidth={1.75} /> : null}
-    </button>
+    </ContextMenuItem>
   );
 }
 
@@ -53,42 +53,18 @@ async function writeClipboardText(text) {
 }
 
 export default function NoteContextMenu({ open, x = 0, y = 0, target, onClose }) {
-  const menuRef = useRef(null);
-  const [pos, setPos] = useState({ left: x, top: y });
-  const [submenu, setSubmenu] = useState(null);
-
-  useEffect(() => {
-    if (!open) setSubmenu(null);
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const el = menuRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8));
-    const top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8));
-    setPos({ left, top });
-  }, [open, x, y]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    const onDown = (e) => {
-      if (e.target?.closest?.('[data-note-context-menu]')) return;
-      onClose?.();
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown, true);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onDown, true);
-    };
-  }, [open, onClose]);
+  const snapRef = useRef(null);
+  if (open && target) {
+    if (!snapRef.current) {
+      snapRef.current = { text: target.getText(), range: target.getRange() };
+    }
+  } else {
+    snapRef.current = null;
+  }
 
   if (!open || !target) return null;
+
+  const snapshot = () => snapRef.current || { text: target.getText(), range: target.getRange() };
 
   const apply = (result) => {
     target.setText(result.next, { start: result.start, end: result.end });
@@ -96,14 +72,12 @@ export default function NoteContextMenu({ open, x = 0, y = 0, target, onClose })
   };
 
   const withRange = (fn) => {
-    const text = target.getText();
-    const range = target.getRange();
+    const { text, range } = snapshot();
     apply(fn(text, range.start, range.end));
   };
 
   const runClipboard = async (action) => {
-    const text = target.getText();
-    const range = target.getRange();
+    const { text, range } = snapshot();
     const selected = text.slice(range.start, range.end);
     if (action === 'copy' || action === 'cut') {
       const payload = selected || text;
@@ -134,27 +108,17 @@ export default function NoteContextMenu({ open, x = 0, y = 0, target, onClose })
     { label: 'Code block', run: () => withRange((text, start, end) => insertBlock(text, start, end, '```\n\n```')) },
     { label: 'Math', run: () => withRange((text, start, end) => wrapRange(text, start, end, '$', '$', '')) },
   ];
-  const submenuItems = submenu === 'format' ? formatItems : submenu === 'paragraph' ? paragraphItems : insertItems;
 
-  return createPortal(
-    <div
-      ref={menuRef}
-      data-note-context-menu
-      className="nm-context-menu"
-      style={{ left: pos.left, top: pos.top }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <MenuButton
+  return (
+    <AnchoredContextMenu open={open} x={x} y={y} onClose={onClose} finalFocus={false} data-note-context-menu>
+      <MenuItem
         icon={Link}
         label="Add link"
-        onPointerEnter={() => setSubmenu(null)}
         onClick={() => withRange((text, start, end) => wrapRange(text, start, end, '[[', ']]'))}
       />
-      <MenuButton
+      <MenuItem
         icon={ExternalLink}
         label="Add external link"
-        onPointerEnter={() => setSubmenu(null)}
         onClick={() =>
           withRange((text, start, end) => {
             const label = text.slice(start, end) || 'link';
@@ -162,65 +126,53 @@ export default function NoteContextMenu({ open, x = 0, y = 0, target, onClose })
           })
         }
       />
-      <div className="nm-context-menu__sep" />
-      <MenuButton
+      <ContextMenuSeparator />
+      <MenuItem
         icon={TextSelect}
         label="Select all"
-        onPointerEnter={() => setSubmenu(null)}
         onClick={() => {
           target.selectAll?.();
           onClose?.();
         }}
       />
-      <div className="nm-context-menu__branch">
-        <MenuButton
-          icon={Paintbrush}
-          label="Format"
-          chevron
-          active={submenu === 'format'}
-          onPointerEnter={() => setSubmenu('format')}
-          onClick={() => setSubmenu('format')}
-        />
-        <MenuButton
-          icon={Pilcrow}
-          label="Paragraph"
-          chevron
-          active={submenu === 'paragraph'}
-          onPointerEnter={() => setSubmenu('paragraph')}
-          onClick={() => setSubmenu('paragraph')}
-        />
-        <MenuButton
-          icon={ListPlus}
-          label="Insert"
-          chevron
-          active={submenu === 'insert'}
-          onPointerEnter={() => setSubmenu('insert')}
-          onClick={() => setSubmenu('insert')}
-        />
-        {submenu ? (
-          <div className="nm-context-menu nm-context-menu__flyout">
-            {submenuItems.map((item) => (
-              <MenuButton key={item.label} label={item.label} onClick={item.run} />
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <div className="nm-context-menu__sep" />
-      <MenuButton icon={Scissors} label="Cut" onPointerEnter={() => setSubmenu(null)} onClick={() => runClipboard('cut')} />
-      <MenuButton icon={Copy} label="Copy" onPointerEnter={() => setSubmenu(null)} onClick={() => runClipboard('copy')} />
-      <MenuButton
-        icon={ClipboardPaste}
-        label="Paste"
-        onPointerEnter={() => setSubmenu(null)}
-        onClick={() => runClipboard('paste')}
-      />
-      <MenuButton
-        icon={Clipboard}
-        label="Paste as plain text"
-        onPointerEnter={() => setSubmenu(null)}
-        onClick={() => runClipboard('paste')}
-      />
-    </div>,
-    document.body
+      <ContextMenuSub>
+        <ContextMenuSubTrigger>
+          <Paintbrush size={15} strokeWidth={2} />
+          <span className="nm-context-menu__label">Format</span>
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="nm-context-menu__flyout">
+          {formatItems.map((item) => (
+            <MenuItem key={item.label} label={item.label} onClick={item.run} />
+          ))}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger>
+          <Pilcrow size={15} strokeWidth={2} />
+          <span className="nm-context-menu__label">Paragraph</span>
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="nm-context-menu__flyout">
+          {paragraphItems.map((item) => (
+            <MenuItem key={item.label} label={item.label} onClick={item.run} />
+          ))}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger>
+          <ListPlus size={15} strokeWidth={2} />
+          <span className="nm-context-menu__label">Insert</span>
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="nm-context-menu__flyout">
+          {insertItems.map((item) => (
+            <MenuItem key={item.label} label={item.label} onClick={item.run} />
+          ))}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <ContextMenuSeparator />
+      <MenuItem icon={Scissors} label="Cut" onClick={() => runClipboard('cut')} />
+      <MenuItem icon={Copy} label="Copy" onClick={() => runClipboard('copy')} />
+      <MenuItem icon={ClipboardPaste} label="Paste" onClick={() => runClipboard('paste')} />
+      <MenuItem icon={Clipboard} label="Paste as plain text" onClick={() => runClipboard('paste')} />
+    </AnchoredContextMenu>
   );
 }

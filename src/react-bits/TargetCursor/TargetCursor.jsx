@@ -31,6 +31,7 @@ const OVERLAY_SELECTOR = [
   '.nm-dialog-overlay',
   '.nm-dialog-panel',
   '.nm-context-menu',
+  '[data-slot="context-menu-content"]',
   '[data-node-type-menu]',
   '[data-selection-op-menu]'
 ].join(',');

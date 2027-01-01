@@ -11,6 +11,7 @@ import {
   PanelLeft,
   Paintbrush,
 } from 'lucide-react';
+import { squircleRectPath } from '@/lib/squircle';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
 import { BottomSheet, IconButton } from '@/ui';
@@ -29,10 +30,10 @@ function AutoOrganiseAllIcon({ size = 18 }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      <path d={squircleRectPath(3, 3, 7, 7, 1.5)} />
+      <path d={squircleRectPath(14, 3, 7, 7, 1.5)} />
+      <path d={squircleRectPath(3, 14, 7, 7, 1.5)} />
+      <path d={squircleRectPath(14, 14, 7, 7, 1.5)} />
     </svg>
   );
 }
@@ -50,11 +51,11 @@ function AutoOrganiseSelectedIcon({ size = 18 }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="2.5" y="2.5" width="19" height="19" rx="2" />
-      <rect x="7" y="7" width="4" height="4" rx="0.75" />
-      <rect x="13" y="7" width="4" height="4" rx="0.75" />
-      <rect x="7" y="13" width="4" height="4" rx="0.75" />
-      <rect x="13" y="13" width="4" height="4" rx="0.75" />
+      <path d={squircleRectPath(2.5, 2.5, 19, 19, 2)} />
+      <path d={squircleRectPath(7, 7, 4, 4, 0.75)} />
+      <path d={squircleRectPath(13, 7, 4, 4, 0.75)} />
+      <path d={squircleRectPath(7, 13, 4, 4, 0.75)} />
+      <path d={squircleRectPath(13, 13, 4, 4, 0.75)} />
     </svg>
   );
 }
@@ -147,7 +148,7 @@ export default function MobileChrome({
             onClick={() => onOpenSidebar?.()}
             data-mobile-chrome
             data-onboarding="workspace-bar"
-            icon={<PanelLeft size={18} strokeWidth={1.75} />}
+            icon={<PanelLeft size={18} strokeWidth={2} />}
           />
 
           <div className="nm-mobile__split nm-mobile__chrome" role="group" aria-label="Save and share">
@@ -155,14 +156,14 @@ export default function MobileChrome({
               title="Save"
               className="nm-mobile__split-btn"
               onClick={() => onOpenSave?.()}
-              icon={<Save size={16} strokeWidth={1.75} />}
+              icon={<Save size={16} strokeWidth={2} />}
             />
             <span className="nm-mobile__split-div" aria-hidden="true" />
             <IconButton
               title="Share"
               className="nm-mobile__split-btn"
               onClick={() => onOpenShare?.()}
-              icon={<Share2 size={16} strokeWidth={1.75} />}
+              icon={<Share2 size={16} strokeWidth={2} />}
             />
           </div>
         </div>
@@ -176,7 +177,7 @@ export default function MobileChrome({
               onRecenter();
               emitTutorial('toolbar.recenter');
             }}
-            icon={<Home size={18} strokeWidth={1.75} />}
+            icon={<Home size={18} strokeWidth={2} />}
           />
         </div>
       </div>
@@ -206,7 +207,7 @@ export default function MobileChrome({
                 onToggleDrawMode?.();
                 setMoreSheetOpen(false);
               }}
-              icon={<Paintbrush size={18} strokeWidth={1.75} />}
+              icon={<Paintbrush size={18} strokeWidth={2} />}
               className={iconBtnClass}
             />
             <IconButton
@@ -217,7 +218,7 @@ export default function MobileChrome({
                 if (moreSheetOpen) closeMoreSheet();
                 else openMoreSheet({ fromTools: true });
               }}
-              icon={<Wrench size={18} strokeWidth={1.75} />}
+              icon={<Wrench size={18} strokeWidth={2} />}
               className={iconBtnClass}
             />
             <IconButton
@@ -226,7 +227,7 @@ export default function MobileChrome({
                 onOpenTerminal();
                 setMoreSheetOpen(false);
               }}
-              icon={<Terminal size={18} strokeWidth={1.75} />}
+              icon={<Terminal size={18} strokeWidth={2} />}
               className={iconBtnClass}
             />
             <IconButton

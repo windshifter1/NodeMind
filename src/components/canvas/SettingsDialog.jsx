@@ -9,11 +9,10 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Sun,
-  Trash2,
   Upload,
 } from 'lucide-react';
 import { descendantIds } from '@/lib/canvasTree';
-import OptionHelpRow from './OptionHelpRow';
+import { BranchedMenu, GlideSelect, HoldButton, JellyRadio, SquishSwitch } from '@/react-bits';
 import {
   readOnboardingReplayPending,
   setOnboardingCompleted,
@@ -24,14 +23,55 @@ import { estimateStorage, formatBytes } from '@/lib/workspaceStore';
 import {
   SettingsDialogBody,
   SettingsDialogFrame,
-  SettingsNavGroup,
-  SettingsNavItem,
   SettingsNavSearch,
   SettingsPage,
   SettingsRow,
   SettingsSection,
-  SettingsSegmented,
 } from '@/components/settings/SettingsChrome';
+
+const SELECT_THEME = {
+  size: 'sm',
+  align: 'right',
+  menuWidth: 220,
+  surfaceColor: 'var(--nm-input)',
+  highlightColor: 'var(--nm-hover-strong)',
+  textColor: 'var(--nm-text)',
+  accentColor: 'var(--nm-accent)',
+};
+
+function SettingsChoice({ options, value, onChange, ariaLabel }) {
+  return (
+    <div className="nm-settings-choice">
+      <JellyRadio
+        items={options.map((option) => ({
+          value: option.value,
+          label: option.label,
+          icon: option.icon ? <option.icon size={14} strokeWidth={2} /> : null,
+        }))}
+        value={value}
+        onChange={onChange}
+        size="sm"
+        ariaLabel={ariaLabel}
+        chipColor="var(--nm-option)"
+        activeColor="var(--nm-accent)"
+        textColor="var(--nm-text)"
+        activeTextColor="var(--nm-accent-ink)"
+      />
+    </div>
+  );
+}
+
+function SettingsSelect({ value, onChange, options, ariaLabel }) {
+  return (
+    <GlideSelect
+      {...SELECT_THEME}
+      value={value}
+      onChange={onChange}
+      options={options}
+      ariaLabel={ariaLabel}
+    />
+  );
+}
 
 function parentChoices(id, workspaces, folders) {
   const blocked = new Set([id, ...descendantIds(id, workspaces, folders)]);
@@ -47,7 +87,7 @@ const REPLAY_HELP =
 const NAV = [
   { id: 'style', label: 'Appearance', icon: Sun, group: 'Preferences' },
   { id: 'a11y', label: 'Accessibility', icon: Eye, group: 'Preferences' },
-  { id: 'workspace', label: 'Workspace settings', icon: SlidersHorizontal, group: 'Workspace' },
+  { id: 'workspace', label: 'Canvas settings', icon: SlidersHorizontal, group: 'Workspace' },
   { id: 'data', label: 'Data & backup', icon: Database, group: 'Workspace' },
   { id: 'help', label: 'Help', icon: RotateCcw, group: 'Workspace' },
   { id: 'danger', label: 'Danger zone', icon: AlertTriangle, group: 'Workspace', danger: true },
@@ -81,11 +121,13 @@ export default function SettingsDialog({
   deviceName = '',
   onDeviceNameChange,
   onOpenVault,
+  initialSection = '',
+  initialManagedId = '',
 }) {
   const [section, setSection] = useState('style');
   const [navQuery, setNavQuery] = useState('');
+  const [openSections, setOpenSections] = useState([0, 1]);
   const [replayPending, setReplayPending] = useState(() => readOnboardingReplayPending());
-  const [confirmWipe, setConfirmWipe] = useState(false);
   const [managedId, setManagedId] = useState(activeWorkspaceId);
   const [folderName, setFolderName] = useState('');
   const [estimate, setEstimate] = useState(null);
@@ -94,10 +136,10 @@ export default function SettingsDialog({
   useEffect(() => {
     if (!open) return;
     setReplayPending(readOnboardingReplayPending());
-    setConfirmWipe(false);
     setNavQuery('');
-    setManagedId(activeWorkspaceId);
-  }, [open, activeWorkspaceId]);
+    if (initialSection) setSection(initialSection);
+    setManagedId(initialManagedId || activeWorkspaceId);
+  }, [open, activeWorkspaceId, initialSection, initialManagedId]);
 
   useEffect(() => {
     if (!open || section !== 'data') return undefined;
@@ -109,10 +151,6 @@ export default function SettingsDialog({
       cancelled = true;
     };
   }, [open, section, persistStatus.lastSavedAt, persistStatus.lastError]);
-
-  useEffect(() => {
-    setConfirmWipe(false);
-  }, [section]);
 
   const filteredNav = useMemo(() => {
     const q = navQuery.trim().toLowerCase();
@@ -129,6 +167,25 @@ export default function SettingsDialog({
     });
     return [...map.entries()];
   }, [filteredNav]);
+
+  const menuItems = useMemo(
+    () =>
+      navGroups.map(([group, items]) => ({
+        label: group,
+        children: items.map((item) => ({
+          value: item.id,
+          label: item.label,
+          icon: <item.icon size={16} strokeWidth={2} />,
+          danger: item.danger,
+          onboarding: item.id === 'help' ? 'settings-help' : undefined,
+        })),
+      })),
+    [navGroups],
+  );
+
+  useEffect(() => {
+    setOpenSections(navGroups.map((_, index) => index));
+  }, [navQuery, navGroups]);
 
   if (!open) return null;
 
@@ -152,24 +209,25 @@ export default function SettingsDialog({
         sidebar={
           <>
             <SettingsNavSearch value={navQuery} onChange={setNavQuery} />
-            {navGroups.map(([group, items]) => (
-              <SettingsNavGroup key={group} label={group}>
-                {items.map((item) => (
-                  <SettingsNavItem
-                    key={item.id}
-                    icon={item.icon}
-                    label={item.label}
-                    danger={item.danger}
-                    active={section === item.id}
-                    data-onboarding={item.id === 'help' ? 'settings-help' : undefined}
-                    onClick={() => {
-                      setSection(item.id);
-                      if (item.id === 'help') emitTutorial('settings.replay.find');
-                    }}
-                  />
-                ))}
-              </SettingsNavGroup>
-            ))}
+            <BranchedMenu
+              items={menuItems}
+              active={section}
+              open={openSections}
+              onSelect={(value) => {
+                setSection(value);
+                if (value === 'help') emitTutorial('settings.replay.find');
+              }}
+              onToggle={(index, isOpen) => {
+                setOpenSections((prev) =>
+                  isOpen ? [...new Set([...prev, index])] : prev.filter((item) => item !== index),
+                );
+              }}
+              color="var(--nm-chrome-ink)"
+              accentColor="var(--nm-branch-line)"
+              lineColor="color-mix(in srgb, var(--nm-chrome-ink) 32%, transparent)"
+              width={216}
+              fontSize={13}
+            />
           </>
         }
       >
@@ -183,25 +241,27 @@ export default function SettingsDialog({
                 label="Color mode"
                 description="Light is the default. System follows this device."
               >
-                <div data-onboarding="settings-theme" className="contents">
-                <SettingsSegmented
-                  options={themeOptions}
-                  value={nodeTheme}
-                  onChange={(value) => {
-                    if (value !== nodeTheme) emitTutorial('settings.theme');
-                    onThemeChange(value);
-                  }}
-                />
+                <div data-onboarding="settings-theme">
+                  <SettingsChoice
+                    options={themeOptions}
+                    value={nodeTheme}
+                    ariaLabel="Color mode"
+                    onChange={(value) => {
+                      if (value !== nodeTheme) emitTutorial('settings.theme');
+                      onThemeChange(value);
+                    }}
+                  />
                 </div>
               </SettingsRow>
               <SettingsRow label="Density" description="Compact tightens toolbars, sidebar, and panels.">
-                <SettingsSegmented
+                <SettingsChoice
                   options={[
                     { value: 'default', label: 'Default' },
                     { value: 'compact', label: 'Compact' },
                   ]}
                   value={density}
                   onChange={onDensityChange}
+                  ariaLabel="Density"
                 />
               </SettingsRow>
             </SettingsSection>
@@ -215,7 +275,7 @@ export default function SettingsDialog({
           >
             <SettingsSection>
               <SettingsRow label="Font size" description="Scales chrome, dialogs, and node text.">
-                <SettingsSegmented
+                <SettingsChoice
                   options={[
                     { value: 'default', label: 'Default' },
                     { value: 'large', label: 'Large' },
@@ -223,19 +283,21 @@ export default function SettingsDialog({
                   ]}
                   value={a11yFont}
                   onChange={onA11yFontChange}
+                  ariaLabel="Font size"
                 />
               </SettingsRow>
               <SettingsRow
                 label="Contrast"
                 description="High contrast strengthens text, borders, and the canvas grid."
               >
-                <SettingsSegmented
+                <SettingsChoice
                   options={[
                     { value: 'default', label: 'Default' },
                     { value: 'high', label: 'High' },
                   ]}
                   value={a11yContrast}
                   onChange={onA11yContrastChange}
+                  ariaLabel="Contrast"
                 />
               </SettingsRow>
             </SettingsSection>
@@ -244,22 +306,17 @@ export default function SettingsDialog({
 
         {section === 'workspace' && (
           <SettingsPage
-            title="Workspace settings"
+            title="Canvas settings"
             description="Edit or delete a canvas, and arrange canvases and folders."
           >
             <SettingsSection title="Canvas">
               <SettingsRow label="Canvas" description="Choose which canvas to edit or delete.">
-                <select
-                  className="nm-settings-input"
+                <SettingsSelect
+                  ariaLabel="Canvas"
                   value={workspaces.some((ws) => ws.id === managedId) ? managedId : activeWorkspaceId}
-                  onChange={(e) => setManagedId(e.target.value)}
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setManagedId}
+                  options={workspaces.map((ws) => ({ value: ws.id, label: ws.name }))}
+                />
               </SettingsRow>
               <SettingsRow label="Edit canvas" description="Name, colour, icon, and layout.">
                 <button
@@ -322,19 +379,18 @@ export default function SettingsDialog({
                         if (next && next !== folder.name) onRenameFolder?.(folder.id, next);
                       }}
                     />
-                    <select
-                      className="nm-settings-input"
+                    <SettingsSelect
+                      ariaLabel={`Parent of ${folder.name}`}
                       value={folder.parentId || ''}
-                      aria-label={`Parent of ${folder.name}`}
-                      onChange={(e) => onMoveItem?.(folder.id, e.target.value || null)}
-                    >
-                      <option value="">Top level</option>
-                      {parentChoices(folder.id, workspaces, folders).map((choice) => (
-                        <option key={choice.id} value={choice.id}>
-                          {choice.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(value) => onMoveItem?.(folder.id, value || null)}
+                      options={[
+                        { value: '', label: 'Top level' },
+                        ...parentChoices(folder.id, workspaces, folders).map((choice) => ({
+                          value: choice.id,
+                          label: choice.label,
+                        })),
+                      ]}
+                    />
                     <button
                       type="button"
                       className="nm-settings-segmented__btn"
@@ -350,19 +406,18 @@ export default function SettingsDialog({
             <SettingsSection title="Nesting">
               {workspaces.map((ws) => (
                 <SettingsRow key={ws.id} label={ws.name} description="Place this canvas under a folder or another canvas.">
-                  <select
-                    className="nm-settings-input"
+                  <SettingsSelect
+                    ariaLabel={`Parent of ${ws.name}`}
                     value={ws.parentId || ''}
-                    aria-label={`Parent of ${ws.name}`}
-                    onChange={(e) => onMoveItem?.(ws.id, e.target.value || null)}
-                  >
-                    <option value="">Top level</option>
-                    {parentChoices(ws.id, workspaces, folders).map((choice) => (
-                      <option key={choice.id} value={choice.id}>
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => onMoveItem?.(ws.id, value || null)}
+                    options={[
+                      { value: '', label: 'Top level' },
+                      ...parentChoices(ws.id, workspaces, folders).map((choice) => ({
+                        value: choice.id,
+                        label: choice.label,
+                      })),
+                    ]}
+                  />
                 </SettingsRow>
               ))}
             </SettingsSection>
@@ -460,15 +515,22 @@ export default function SettingsDialog({
             title="Help"
             description="First-run guidance for desktop and mobile. Open Terminal and run tutorial for commands."
           >
-            <div data-onboarding="settings-help" className="nm-settings-section__rows">
-              <OptionHelpRow
-                icon={RotateCcw}
-                label="Replay onboarding on next reload"
-                compactLabel
-                selected={replayPending}
-                onToggle={() => setReplay(!replayPending)}
-                helpText={REPLAY_HELP}
-              />
+            <div data-onboarding="settings-help">
+              <SettingsSection>
+                <SettingsRow label="Replay onboarding on next reload" description={REPLAY_HELP}>
+                  <SquishSwitch
+                    checked={replayPending}
+                    onChange={setReplay}
+                    ariaLabel="Replay onboarding on next reload"
+                    width={52}
+                    height={28}
+                    trackColor="var(--nm-border)"
+                    trackOnColor="var(--nm-accent)"
+                    thumbColor="var(--nm-elevated)"
+                    thumbOnColor="var(--nm-accent-ink)"
+                  />
+                </SettingsRow>
+              </SettingsSection>
             </div>
           </SettingsPage>
         )}
@@ -487,41 +549,21 @@ export default function SettingsDialog({
                 </div>
               </div>
 
-              {!confirmWipe ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmWipe(true)}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2.5 text-sm font-medium text-rose-400 transition hover:bg-rose-500/25"
-                >
-                  <Trash2 size={16} />
-                  Delete all canvases
-                </button>
-              ) : (
-                <div className="mt-3 space-y-2">
-                  <p className="text-xs font-medium text-rose-300">
-                    Permanently delete {wipeLabel}? This cannot be undone.
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmWipe(false)}
-                      className="flex-1 rounded-lg border border-nm-border px-3 py-2 text-sm font-medium text-nm-text-secondary hover:bg-nm-hover"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onDeleteAllWorkspaces?.();
-                        setConfirmWipe(false);
-                      }}
-                      className="flex-1 rounded-lg bg-rose-500 px-3 py-2 text-sm font-medium text-white hover:bg-rose-400"
-                    >
-                      Yes, delete all
-                    </button>
-                  </div>
-                </div>
-              )}
+              <HoldButton
+                className="nm-hold-confirm mt-3"
+                size="sm"
+                radius={8}
+                holdTime={1200}
+                resetAfter={0}
+                backgroundColor="var(--nm-hover-strong)"
+                fillColor="#e11d48"
+                textColor="var(--nm-text)"
+                fillTextColor="#ffffff"
+                doneLabel="Deleted"
+                onHold={() => onDeleteAllWorkspaces?.()}
+              >
+                Hold to delete all canvases
+              </HoldButton>
             </div>
           </SettingsPage>
         )}

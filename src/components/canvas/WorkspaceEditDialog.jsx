@@ -242,7 +242,7 @@ export default function WorkspaceEditDialog({ workspace, open, onClose, onSave, 
                   color: colour,
                 }}
               >
-                <WorkspaceIcon icon={icon} colour={colour} size={20} strokeWidth={1.75} />
+                <WorkspaceIcon icon={icon} colour={colour} size={20} strokeWidth={2} />
               </span>
             </button>
 

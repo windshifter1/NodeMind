@@ -19,7 +19,7 @@
   background: var(--md-bg);
   padding: 8px;
   box-sizing: border-box;
-  border-radius: var(--md-radius);
+  border-radius: calc(var(--md-radius) * var(--nm-corner, 1));
   box-shadow:
     0 2px 6px #0000000a,
     0 0 0 1px light-dark(#00000014, transparent);
@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   height: 36px;
-  border-radius: max(6px, calc(var(--md-radius) - 7px));
+  border-radius: max(6px, calc((var(--md-radius) - 7px) * var(--nm-corner, 1)));
   gap: 7px;
   max-width: 100%;
   cursor: pointer;
@@ -95,7 +95,7 @@
   width: 31px;
   height: 31px;
   border: 0;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--nm-corner, 1));
   padding: 0;
   background: transparent;
   cursor: pointer;
@@ -126,7 +126,7 @@
   box-sizing: border-box;
   z-index: 5;
   overscroll-behavior: contain;
-  border-radius: var(--md-radius);
+  border-radius: calc(var(--md-radius) * var(--nm-corner, 1));
   padding: 6px;
   background: var(--md-bg);
   box-shadow:
@@ -150,7 +150,7 @@
   z-index: -1;
   pointer-events: none;
   background: color-mix(in srgb, currentColor 8%, transparent);
-  border-radius: max(6px, calc(var(--md-radius) - 6px));
+  border-radius: max(6px, calc((var(--md-radius) - 6px) * var(--nm-corner, 1)));
 }
 .mention-deck__option-name {
   flex: 1;

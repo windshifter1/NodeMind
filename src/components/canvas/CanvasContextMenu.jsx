@@ -1,7 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { ChevronRight, FilePlus, Search, Shapes } from 'lucide-react';
+import React from 'react';
+import { FilePlus, Search, Shapes } from 'lucide-react';
 import { typesForCategory } from '@/lib/nodeTypes';
+import {
+  AnchoredContextMenu,
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from '@/ui';
 
 export default function CanvasContextMenu({
   open,
@@ -12,43 +18,15 @@ export default function CanvasContextMenu({
   onAddKind,
   onSearch,
 }) {
-  const [otherOpen, setOtherOpen] = useState(false);
-  useEffect(() => {
-    if (!open) setOtherOpen(false);
-  }, [open]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    const onDown = (e) => {
-      if (e.target?.closest?.('[data-canvas-context-menu]')) return;
-      onClose?.();
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown, true);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onDown, true);
-    };
-  }, [open, onClose]);
-
   if (!open) return null;
   const others = [
     { id: 'reroute', label: 'Reroute' },
     ...typesForCategory('advanced').map((t) => ({ id: t.id, label: t.label })),
   ];
 
-  return createPortal(
-    <div
-      data-canvas-context-menu
-      className="nm-context-menu"
-      style={{ left: x, top: y }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <button
-        type="button"
-        className="nm-context-menu__item"
+  return (
+    <AnchoredContextMenu open={open} x={x} y={y} onClose={onClose} data-canvas-context-menu>
+      <ContextMenuItem
         onClick={() => {
           onAddNote?.();
           onClose?.();
@@ -56,38 +34,27 @@ export default function CanvasContextMenu({
       >
         <FilePlus size={15} />
         Add note
-      </button>
-      <div className="relative">
-        <button
-          type="button"
-          className="nm-context-menu__item"
-          onClick={() => setOtherOpen((v) => !v)}
-        >
+      </ContextMenuItem>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger>
           <Shapes size={15} />
           <span className="nm-context-menu__label">Add other node</span>
-          <ChevronRight size={14} />
-        </button>
-        {otherOpen ? (
-          <div className="nm-context-menu nm-context-menu__flyout max-h-72 overflow-auto">
-            {others.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="nm-context-menu__item"
-                onClick={() => {
-                  onAddKind?.(item.id);
-                  onClose?.();
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <button
-        type="button"
-        className="nm-context-menu__item"
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="nm-context-menu__flyout max-h-72 overflow-auto">
+          {others.map((item) => (
+            <ContextMenuItem
+              key={item.id}
+              onClick={() => {
+                onAddKind?.(item.id);
+                onClose?.();
+              }}
+            >
+              {item.label}
+            </ContextMenuItem>
+          ))}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <ContextMenuItem
         onClick={() => {
           onSearch?.();
           onClose?.();
@@ -95,8 +62,7 @@ export default function CanvasContextMenu({
       >
         <Search size={15} />
         Search nodes
-      </button>
-    </div>,
-    document.body
+      </ContextMenuItem>
+    </AnchoredContextMenu>
   );
 }

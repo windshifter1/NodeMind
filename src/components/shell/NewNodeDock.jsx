@@ -19,7 +19,7 @@ export default function NewNodeDock({ onAdd, lift = false }) {
         title="New node"
       >
         <span className="nm-dock-chip__inner">
-          <Plus size={18} strokeWidth={1.75} />
+          <Plus size={18} strokeWidth={2} />
         </span>
       </button>
     </div>

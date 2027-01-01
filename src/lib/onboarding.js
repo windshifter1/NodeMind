@@ -264,7 +264,7 @@ export const DESKTOP_TUTORIAL_SECTIONS = [
       },
       {
         id: 'edit',
-        label: 'Open Settings, choose Workspace settings, then Edit canvas. Click Cancel or Save to close.',
+        label: 'Open Settings, choose Canvas settings, then Edit canvas. Click Cancel or Save to close.',
         event: 'workspace.edit.close',
         target: 'workspace-edit',
       },
@@ -510,7 +510,7 @@ export const MOBILE_TUTORIAL_SECTIONS = [
       },
       {
         id: 'edit',
-        label: 'Open Settings, choose Workspace settings, then Edit canvas. Tap Cancel or Save to close.',
+        label: 'Open Settings, choose Canvas settings, then Edit canvas. Tap Cancel or Save to close.',
         event: 'workspace.edit.close',
         target: 'workspace-edit',
       },

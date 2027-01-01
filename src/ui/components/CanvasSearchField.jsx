@@ -23,7 +23,7 @@ export default function CanvasSearchField({
 
   return (
     <div className={`nm-sidebar__search nm-sidebar__mobile-search ${className}`.trim()}>
-      <Search size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
+      <Search size={16} strokeWidth={2} aria-hidden className="shrink-0" />
       <input
         ref={inputRef}
         type="search"
@@ -44,7 +44,7 @@ export default function CanvasSearchField({
             onCancel?.();
           }}
         >
-          <X size={16} strokeWidth={1.75} />
+          <X size={16} strokeWidth={2} />
         </button>
       ) : null}
     </div>

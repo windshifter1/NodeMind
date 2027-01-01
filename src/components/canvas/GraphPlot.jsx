@@ -398,7 +398,7 @@ export default function GraphPlot({
 
     // Tick labels (shared step → equal visual scale)
     ctx.fillStyle = labelCol;
-    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '11px "Google Sans Flex Variable", ui-sans-serif, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let x = xStart; x <= xMax + step * 1e-9; x += step) {
@@ -420,7 +420,7 @@ export default function GraphPlot({
     const xName = plot?.xLabel || 'x';
     const yName = plot?.yLabel || 'y';
     ctx.fillStyle = muted;
-    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '10px "Google Sans Flex Variable", ui-sans-serif, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
     ctx.fillText(xName, PAD.l + plotW - 2, PAD.t + plotH - 2);
@@ -430,7 +430,7 @@ export default function GraphPlot({
 
     if (plot?.error && !(plot.series || []).some((s) => s.kind !== 'error')) {
       ctx.fillStyle = muted;
-      ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '12px "Google Sans Flex Variable", ui-sans-serif, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(plot.error, PAD.l + plotW / 2, PAD.t + plotH / 2);
@@ -440,7 +440,7 @@ export default function GraphPlot({
     if (legend.length) {
       let lx = PAD.l + 8;
       const ly = PAD.t + 10;
-      ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+      ctx.font = '11px "Google Sans Flex Variable", ui-sans-serif, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       legend.slice(0, 4).forEach((s, index) => {

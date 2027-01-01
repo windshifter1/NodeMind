@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { HoldButton } from '@/react-bits';
 
 export default function ConfirmDialog({
   open,
@@ -7,6 +8,8 @@ export default function ConfirmDialog({
   body,
   confirmLabel = 'Delete',
   cancelLabel = 'Cancel',
+  hold = false,
+  holdLabel,
   onClose,
   onConfirm,
 }) {
@@ -26,7 +29,7 @@ export default function ConfirmDialog({
           <h2 id="nm-confirm-title">{title}</h2>
           <div className="flex-1" />
           <button type="button" onClick={onClose} className="nm-dialog-close" title="Close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
         <div className="px-4 py-4 sm:px-5">
@@ -42,13 +45,31 @@ export default function ConfirmDialog({
             >
               {cancelLabel}
             </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="flex-1 rounded-lg bg-rose-500 px-3 py-2 text-sm font-medium text-white transition hover:bg-rose-400 active:scale-[0.98]"
-            >
-              {confirmLabel}
-            </button>
+            {hold ? (
+              <HoldButton
+                className="nm-hold-confirm flex-1"
+                size="sm"
+                radius={8}
+                holdTime={1200}
+                resetAfter={0}
+                backgroundColor="var(--nm-hover-strong)"
+                fillColor="#e11d48"
+                textColor="var(--nm-text)"
+                fillTextColor="#ffffff"
+                doneLabel="Deleted"
+                onHold={onConfirm}
+              >
+                {holdLabel || `Hold to ${confirmLabel.toLowerCase()}`}
+              </HoldButton>
+            ) : (
+              <button
+                type="button"
+                onClick={onConfirm}
+                className="flex-1 rounded-lg bg-rose-500 px-3 py-2 text-sm font-medium text-white transition hover:bg-rose-400 active:scale-[0.98]"
+              >
+                {confirmLabel}
+              </button>
+            )}
           </div>
         </div>
       </div>

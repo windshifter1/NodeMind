@@ -19,7 +19,7 @@ export default function LayerSwitcher({ layer = 'nodes', onChange, className = '
         aria-pressed={!draw}
         onClick={() => onChange?.('nodes')}
       >
-        <StickyNote size={14} strokeWidth={1.75} />
+        <StickyNote size={14} strokeWidth={2} />
         Nodes
       </button>
       <button
@@ -31,7 +31,7 @@ export default function LayerSwitcher({ layer = 'nodes', onChange, className = '
         aria-pressed={draw}
         onClick={() => onChange?.('draw')}
       >
-        <Paintbrush size={14} strokeWidth={1.75} />
+        <Paintbrush size={14} strokeWidth={2} />
         Draw
       </button>
     </div>

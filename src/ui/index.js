@@ -14,4 +14,22 @@ export {
   TreeItem,
 } from '@/ui/components/animated-file-tree';
 export { useLayoutMode } from '@/ui/hooks/useLayoutMode';
+export {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuCheckboxItem,
+  ContextMenuRadioItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuGroup,
+  ContextMenuPortal,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuRadioGroup,
+  AnchoredContextMenu,
+} from '@/ui/components/context-menu';
 export * from '@/ui/dialog';

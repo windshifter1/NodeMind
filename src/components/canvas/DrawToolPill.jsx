@@ -44,7 +44,7 @@ export default function DrawToolPill({ backgroundArt, onBackgroundArtChange, onE
     <>
       <div className="nm-draw-pill" data-draw-toolbar role="toolbar" aria-label="Draw tools">
         <PillButton active title="Done — exit draw mode" onClick={onExit}>
-          <X size={18} strokeWidth={1.75} />
+          <X size={18} strokeWidth={2} />
         </PillButton>
 
         <div className="nm-draw-pill__divider" />
@@ -54,31 +54,31 @@ export default function DrawToolPill({ backgroundArt, onBackgroundArtChange, onE
           title="Pan canvas"
           onClick={() => patchBg({ tool: 'pan' })}
         >
-          <Hand size={18} strokeWidth={1.75} />
+          <Hand size={18} strokeWidth={2} />
         </PillButton>
         <PillButton
           active={bg.tool === 'pen'}
           title="Pen"
           onClick={() => patchBg({ tool: 'pen' })}
         >
-          <PenLine size={18} strokeWidth={1.75} />
+          <PenLine size={18} strokeWidth={2} />
         </PillButton>
         <PillButton
           active={bg.tool === 'erase'}
           title="Erase"
           onClick={() => patchBg({ tool: 'erase' })}
         >
-          <Eraser size={18} strokeWidth={1.75} />
+          <Eraser size={18} strokeWidth={2} />
         </PillButton>
         <PillButton
           active={bg.tool === 'select'}
           title="Select and move"
           onClick={() => patchBg({ tool: 'select' })}
         >
-          <MousePointer2 size={18} strokeWidth={1.75} />
+          <MousePointer2 size={18} strokeWidth={2} />
         </PillButton>
         <PillButton title="Place image on background" onClick={() => imageRef.current?.click()}>
-          <ImagePlus size={18} strokeWidth={1.75} />
+          <ImagePlus size={18} strokeWidth={2} />
         </PillButton>
 
         <div className="nm-draw-pill__divider" />

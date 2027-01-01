@@ -63,7 +63,7 @@ export default function LucideIconPicker({
       ) : null}
 
       <div className="nm-icon-picker__search">
-        <Search size={15} strokeWidth={1.75} className="nm-icon-picker__search-icon" aria-hidden />
+        <Search size={15} strokeWidth={2} className="nm-icon-picker__search-icon" aria-hidden />
         <input
           type="search"
           value={query}

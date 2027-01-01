@@ -1,17 +1,31 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronsDownUp,
+  ChevronsUpDown,
   FolderPlus,
   PanelLeft,
   PanelLeftClose,
   Plus,
   Search,
   Settings,
+  Trash2,
   X,
 } from 'lucide-react';
 import { PRODUCT_NAME } from '@/lib/brand';
 import WorkspaceIcon from '@/components/shell/WorkspaceIcon';
 import { emitTutorial } from '@/lib/tutorialEvents';
-import { CanvasSearchField, IconButton, TreeFolder, TreeItem, TreeList, TreeView } from '@/ui';
+import {
+  CanvasSearchField,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+  IconButton,
+  TreeFolder,
+  TreeItem,
+  TreeList,
+  TreeView,
+} from '@/ui';
 import {
   ancestorIds,
   buildCanvasTree,
@@ -28,7 +42,7 @@ function PushSidebarSearchToggle({ searchOpen, onToggle }) {
       aria-expanded={searchOpen}
       onClick={onToggle}
     >
-      {searchOpen ? <X size={18} strokeWidth={1.75} /> : <Search size={18} strokeWidth={1.75} />}
+      {searchOpen ? <X size={18} strokeWidth={2} /> : <Search size={18} strokeWidth={2} />}
     </button>
   );
 }
@@ -56,7 +70,7 @@ function PushSidebarSettingsOrb({ onClick }) {
       data-onboarding="toolbar-settings"
       className="nm-sidebar__settings-orb nm-mobile__chrome"
       onClick={onClick}
-      icon={<Settings size={18} strokeWidth={1.75} />}
+      icon={<Settings size={18} strokeWidth={2} />}
     />
   );
 }
@@ -65,13 +79,13 @@ function BrandMark({ className = '' }) {
   return (
     <svg
       className={className || undefined}
-      width="20"
-      height="20"
+      width="26"
+      height="26"
       viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
     >
-      <path d="M16 6v9.5M16 15.5 8 24M16 15.5l8 8.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M16 6v9.5M16 15.5 8 24M16 15.5l8 8.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <circle cx="16" cy="5.5" r="2.25" fill="currentColor" />
       <circle cx="7.6" cy="24.6" r="2.25" fill="currentColor" />
       <circle cx="24.4" cy="24.6" r="2.25" fill="currentColor" />
@@ -79,7 +93,7 @@ function BrandMark({ className = '' }) {
   );
 }
 
-function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
+function CanvasTreeItems({ nodes, openIds, onToggle, drag, exitingIds }) {
   return nodes.map((node) => {
     const dragProps = {
       draggable: true,
@@ -95,6 +109,7 @@ function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
           label={node.name}
           expanded={openIds.includes(node.id)}
           onExpandedChange={(nextOpen) => onToggle(node.id, nextOpen)}
+          exiting={exitingIds.includes(node.id)}
           {...dragProps}
         >
           <CanvasTreeItems
@@ -102,6 +117,7 @@ function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
             openIds={openIds}
             onToggle={onToggle}
             drag={drag}
+            exitingIds={exitingIds}
           />
         </TreeFolder>
       );
@@ -112,13 +128,14 @@ function CanvasTreeItems({ nodes, openIds, onToggle, drag }) {
         key={node.id}
         id={node.id}
         label={node.name}
-        icon={<WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={1.75} />}
+        icon={<WorkspaceIcon icon={node.icon} colour={node.colour} size={16} strokeWidth={2} />}
         expanded={kids.length ? openIds.includes(node.id) : undefined}
         onExpandedChange={kids.length ? (nextOpen) => onToggle(node.id, nextOpen) : undefined}
+        exiting={exitingIds.includes(node.id)}
         {...dragProps}
       >
         {kids.length ? (
-          <CanvasTreeItems nodes={kids} openIds={openIds} onToggle={onToggle} drag={drag} />
+          <CanvasTreeItems nodes={kids} openIds={openIds} onToggle={onToggle} drag={drag} exitingIds={exitingIds} />
         ) : null}
       </TreeItem>
     );
@@ -131,6 +148,28 @@ function collectOpenIds(nodes, into = []) {
     if (node.children?.length) collectOpenIds(node.children, into);
   }
   return into;
+}
+
+function resolveSidebarMenuTarget(event, folders) {
+  const row = event.target.closest?.('[data-tree-id]');
+  if (row) {
+    const id = row.getAttribute('data-tree-id');
+    if (folders.some((folder) => folder.id === id)) return { kind: 'folder', id };
+    return { kind: 'canvas', id };
+  }
+  const rail = event.target.closest?.('[data-sidebar-canvas]');
+  if (rail) return { kind: 'canvas', id: rail.getAttribute('data-sidebar-canvas') };
+  if (event.target.closest?.('button, a, input, textarea, select, [role="button"]')) return null;
+  return { kind: 'sidebar' };
+}
+
+function SidebarMenuItem({ icon: Icon, label, onClick }) {
+  return (
+    <ContextMenuItem onClick={onClick}>
+      {Icon ? <Icon size={15} strokeWidth={2} /> : null}
+      <span className="nm-context-menu__label">{label}</span>
+    </ContextMenuItem>
+  );
 }
 
 export default function AppSidebar({
@@ -148,10 +187,17 @@ export default function AppSidebar({
   onCreateFolder,
   onMoveItem,
   onOpenSettings,
+  onOpenCanvasSettings,
+  onDeleteFolder,
+  onDeleteWorkspace,
+  exitingIds = [],
 }) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [openIds, setOpenIds] = useState([]);
+  const [sidebarMenu, setSidebarMenu] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarMenuRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [railPhase, setRailPhase] = useState(() => (collapsed ? 'closed' : 'open'));
   const [textIn, setTextIn] = useState(false);
@@ -300,6 +346,45 @@ export default function AppSidebar({
     closeIfDrawer();
   };
 
+  const expandParent = (id) => {
+    if (!id) return;
+    setOpenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const onSidebarContextMenuCapture = (event) => {
+    const next = resolveSidebarMenuTarget(event, folders);
+    sidebarMenuRef.current = next;
+    setSidebarMenu(next);
+    if (!next) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  const handleMenuOpenChange = (next) => {
+    if (next && !sidebarMenuRef.current) {
+      setMenuOpen(false);
+      return;
+    }
+    setMenuOpen(next);
+    if (!next) {
+      sidebarMenuRef.current = null;
+      setSidebarMenu(null);
+    }
+  };
+
+  const createChildFolder = (parentId) => {
+    expandParent(parentId);
+    onCreateFolder?.(parentId);
+    closeIfDrawer();
+  };
+
+  const createChildCanvas = (parentId) => {
+    expandParent(parentId);
+    onCreate?.(parentId);
+    closeIfDrawer();
+  };
+
   return (
     <>
       {overlay ? (
@@ -311,11 +396,17 @@ export default function AppSidebar({
           onClick={onClose}
         />
       ) : null}
-      <aside
-        className={`nm-sidebar ${railNarrow ? 'nm-sidebar--narrow' : ''} ${railCollapsed ? 'nm-sidebar--collapsed' : ''} ${!isDrawer ? `nm-sidebar--${railPhase}` : ''} ${textIn ? 'nm-sidebar--text-in' : ''} ${overlay ? 'nm-sidebar--overlay' : ''} ${push ? 'nm-sidebar--push' : ''} ${isDrawer && open ? 'is-open' : ''}`}
-        data-onboarding="workspace-bar"
-        aria-label="Sidebar"
-        aria-hidden={isDrawer && !open ? true : undefined}
+      <ContextMenu open={menuOpen} onOpenChange={handleMenuOpenChange}>
+      <ContextMenuTrigger
+        render={
+          <aside
+            className={`nm-sidebar ${railNarrow ? 'nm-sidebar--narrow' : ''} ${railCollapsed ? 'nm-sidebar--collapsed' : ''} ${!isDrawer ? `nm-sidebar--${railPhase}` : ''} ${textIn ? 'nm-sidebar--text-in' : ''} ${overlay ? 'nm-sidebar--overlay' : ''} ${push ? 'nm-sidebar--push' : ''} ${isDrawer && open ? 'is-open' : ''}`}
+            data-onboarding="workspace-bar"
+            aria-label="Sidebar"
+            aria-hidden={isDrawer && !open ? true : undefined}
+            onContextMenuCapture={onSidebarContextMenuCapture}
+          />
+        }
       >
         {push ? (
           <div className="nm-sidebar__hero">
@@ -345,7 +436,7 @@ export default function AppSidebar({
               title={overlay ? 'Close sidebar' : railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               onClick={overlay ? onClose : onToggleCollapsed}
             >
-              {overlay || !railCollapsed ? <PanelLeftClose size={16} strokeWidth={1.75} /> : <PanelLeft size={16} strokeWidth={1.75} />}
+              {overlay || !railCollapsed ? <PanelLeftClose size={16} strokeWidth={2} /> : <PanelLeft size={16} strokeWidth={2} />}
             </button>
           </div>
         )}
@@ -392,11 +483,12 @@ export default function AppSidebar({
               <button
                 key={ws.id}
                 type="button"
-                className={`nm-sidebar__item ${ws.id === activeId ? 'nm-sidebar__item--on' : ''}`}
+                data-sidebar-canvas={ws.id}
+                className={`nm-sidebar__item ${ws.id === activeId ? 'nm-sidebar__item--on' : ''}${exitingIds.includes(ws.id) ? ' is-exiting' : ''}`}
                 title={ws.name}
                 onClick={() => selectCanvas(ws.id)}
               >
-                <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={1.75} />
+                <WorkspaceIcon icon={ws.icon} colour={ws.colour} size={16} strokeWidth={2} />
                 <span>{ws.name}</span>
               </button>
             ))
@@ -440,6 +532,7 @@ export default function AppSidebar({
                     });
                   }}
                   drag={drag}
+                  exitingIds={exitingIds}
                 />
               </TreeList>
             </TreeView>
@@ -476,7 +569,7 @@ export default function AppSidebar({
                   closeIfDrawer();
                 }}
               >
-                <Plus size={16} strokeWidth={1.75} />
+                <Plus size={16} strokeWidth={2} />
                 <span>New canvas</span>
               </button>
               <button
@@ -488,7 +581,7 @@ export default function AppSidebar({
                   closeIfDrawer();
                 }}
               >
-                <FolderPlus size={16} strokeWidth={1.75} />
+                <FolderPlus size={16} strokeWidth={2} />
                 <span>New folder</span>
               </button>
             </div>
@@ -505,13 +598,95 @@ export default function AppSidebar({
                   closeIfDrawer();
                 }}
               >
-                <Settings size={16} strokeWidth={1.75} />
+                <Settings size={16} strokeWidth={2} />
                 <span>Settings</span>
               </button>
             </div>
           </>
         )}
-      </aside>
+      </ContextMenuTrigger>
+      <ContextMenuContent side="bottom" align="start" sideOffset={2} alignOffset={0}>
+        {sidebarMenu?.kind === 'folder' ? (
+          <>
+            <SidebarMenuItem
+              icon={FolderPlus}
+              label="New child folder"
+              onClick={() => createChildFolder(sidebarMenu.id)}
+            />
+            <SidebarMenuItem
+              icon={Plus}
+              label="New child canvas"
+              onClick={() => createChildCanvas(sidebarMenu.id)}
+            />
+            <SidebarMenuItem
+              icon={Trash2}
+              label="Delete"
+              onClick={() => onDeleteFolder?.(sidebarMenu.id)}
+            />
+          </>
+        ) : null}
+        {sidebarMenu?.kind === 'canvas' ? (
+          <>
+            <SidebarMenuItem
+              icon={Settings}
+              label="Canvas settings"
+              onClick={() => {
+                onOpenCanvasSettings?.(sidebarMenu.id);
+                closeIfDrawer();
+              }}
+            />
+            <SidebarMenuItem
+              icon={FolderPlus}
+              label="New child folder"
+              onClick={() => createChildFolder(sidebarMenu.id)}
+            />
+            <SidebarMenuItem
+              icon={Plus}
+              label="New child canvas"
+              onClick={() => createChildCanvas(sidebarMenu.id)}
+            />
+            <SidebarMenuItem
+              icon={Trash2}
+              label="Delete"
+              onClick={() => {
+                const workspace = workspaces.find((item) => item.id === sidebarMenu.id);
+                if (workspace) onDeleteWorkspace?.(workspace);
+              }}
+            />
+          </>
+        ) : null}
+        {sidebarMenu?.kind === 'sidebar' ? (
+          <>
+            <SidebarMenuItem
+              icon={FolderPlus}
+              label="New folder"
+              onClick={() => {
+                onCreateFolder?.();
+                closeIfDrawer();
+              }}
+            />
+            <SidebarMenuItem
+              icon={Plus}
+              label="New canvas"
+              onClick={() => {
+                onCreate?.();
+                closeIfDrawer();
+              }}
+            />
+            <SidebarMenuItem
+              icon={ChevronsUpDown}
+              label="Expand all"
+              onClick={() => setOpenIds(collectOpenIds(tree))}
+            />
+            <SidebarMenuItem
+              icon={ChevronsDownUp}
+              label="Collapse all"
+              onClick={() => setOpenIds([])}
+            />
+          </>
+        ) : null}
+      </ContextMenuContent>
+      </ContextMenu>
     </>
   );
 }

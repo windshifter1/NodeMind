@@ -45,7 +45,7 @@
   flex: none;
   width: var(--sc-box);
   height: var(--sc-box);
-  border-radius: var(--sc-radius);
+  border-radius: calc(var(--sc-radius) * var(--nm-corner, 1));
   transition: transform 160ms var(--sc-ease-out);
 }
 
@@ -126,7 +126,7 @@
   top: calc(50% - var(--sc-rule) / 2);
   opacity: 0.72;
   height: var(--sc-rule);
-  border-radius: 2px;
+  border-radius: calc(2px * var(--nm-corner, 1));
   background: currentColor;
   transform-origin: var(--sc-origin);
   pointer-events: none;

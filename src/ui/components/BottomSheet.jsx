@@ -35,7 +35,7 @@ export default function BottomSheet({ open, onClose, title, children, className 
               title="Close"
               className="nm-mobile__sheet-close"
               onClick={onClose}
-              icon={<X size={16} strokeWidth={1.75} />}
+              icon={<X size={16} strokeWidth={2} />}
             />
           </div>
           <div className="nm-mobile__sheet-grid">{children}</div>

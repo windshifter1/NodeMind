@@ -90,7 +90,7 @@ export default function TextExportDialog({ open, onClose, workspaceName, nodes, 
           </button>
           <div className="flex-1" />
           <button type="button" onClick={onClose} className="nm-dialog-close" title="Close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
         <div className="overflow-auto px-4 sm:px-5 py-4">

@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --nm-corner: 1;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --nm-corner: 1.45;
+  }
+
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -162,14 +178,14 @@
 
 /* Box-shadow ring follows border-radius; never change position/transform. */
 [data-tutorial-ring] {
-  border-radius: 0.75rem;
+  border-radius: calc(0.75rem * var(--nm-corner, 1));
   animation: nm-tutorial-ring 2.2s ease-in-out infinite;
 }
 
 [data-tutorial-ring][data-onboarding='toolbar'],
 [data-tutorial-ring][data-onboarding='workspace-bar'],
 [data-tutorial-ring][data-onboarding='delete-bin'] {
-  border-radius: 1rem;
+  border-radius: calc(1rem * var(--nm-corner, 1));
 }
 
 .nm-tutorial-task-pulse {

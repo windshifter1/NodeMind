@@ -152,7 +152,7 @@ export default function ShareCanvasDialog({
           <Share2 size={16} className="text-nm-text-muted" />
           <p className="min-w-0 flex-1">Share canvas</p>
           <button type="button" title="Close" onClick={onClose} className="nm-dialog-close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
         <div className="space-y-4 p-4">

@@ -21,11 +21,12 @@
     "build:apk": "node scripts/build-apk.mjs"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@capacitor/android": "^6.2.1",
     "@capacitor/core": "^6.2.1",
+    "@fontsource-variable/google-sans-flex": "^6.0.2",
     "@fontsource-variable/roboto-flex": "^6.0.2",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/syne": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.5.2",
     "@hugeicons/react": "^1.1.11",
     "clsx": "^2.1.1",

@@ -18,7 +18,7 @@ export function DialogFrame({ open, onClose, panelClassName = '', children }) {
         aria-modal="true"
       >
         <button type="button" onClick={onClose} className="nm-settings-panel__close" title="Close">
-          <X size={18} strokeWidth={1.75} />
+          <X size={18} strokeWidth={2} />
         </button>
         {children}
       </div>
@@ -38,7 +38,7 @@ export function DialogBody({ sidebar, children }) {
 export function DialogNavSearch({ value, onChange, placeholder = 'Search settings' }) {
   return (
     <div className="nm-settings-nav__search">
-      <Search size={15} strokeWidth={1.75} className="nm-settings-nav__search-icon" aria-hidden />
+      <Search size={15} strokeWidth={2} className="nm-settings-nav__search-icon" aria-hidden />
       <input
         type="search"
         value={value}
@@ -67,7 +67,7 @@ export function DialogNavItem({ icon: Icon, label, active, onClick, danger, 'dat
       onClick={onClick}
       className={`nm-settings-nav__item ${active ? 'is-active' : ''} ${danger ? 'is-danger' : ''}`}
     >
-      {Icon ? <Icon size={16} strokeWidth={1.75} className="shrink-0" /> : null}
+      {Icon ? <Icon size={16} strokeWidth={2} className="shrink-0" /> : null}
       <span>{label}</span>
     </button>
   );
@@ -130,7 +130,7 @@ export function DialogSegmented({ options, value, onChange, accentColour }) {
               typeof opt.icon === 'function' ? (
                 <opt.icon active={selected} accentColour={accentColour} />
               ) : (
-                <opt.icon size={15} strokeWidth={1.75} />
+                <opt.icon size={15} strokeWidth={2} />
               )
             ) : null}
             <span>{opt.label}</span>

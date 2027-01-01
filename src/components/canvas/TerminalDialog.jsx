@@ -1037,10 +1037,10 @@ export default function TerminalDialog({
             onClick={startTutorial}
             className={`nm-dialog-close ${tutorialOpen ? 'bg-nm-hover-strong text-nm-text' : ''}`}
           >
-            <GraduationCap size={16} strokeWidth={1.75} />
+            <GraduationCap size={16} strokeWidth={2} />
           </button>
           <button type="button" onClick={onClose} className="nm-dialog-close" title="Close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
 

@@ -9,7 +9,7 @@ export default function WorkspaceIcon({
   color,
   size = 16,
   className,
-  strokeWidth = 1.75,
+  strokeWidth = 2,
   style,
   ...rest
 }) {

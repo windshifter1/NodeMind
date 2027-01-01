@@ -4,6 +4,7 @@
  * Local changes: pan-sync via optional offsetX/offsetY.
  */
 import { useEffect, useRef } from 'react';
+import { readCornerScale, traceSquircleRect } from '@/lib/squircle';
 
 const SHAPES = ['square', 'tile', 'hexagon', 'triangle', 'diamond', 'circle', 'cross', 'dot'];
 const DIRECTIONS = {
@@ -235,8 +236,8 @@ const traceCell = (ctx, shape, layout, size, i, j, x, y, inset) => {
     ctx.arc(x, y, Math.max(0.5, size / 2 - inset), 0, Math.PI * 2);
   } else if (shape === 'tile') {
     const half = size / 2 - Math.max(inset, size * 0.06);
-    const r = Math.min(half, size * 0.22);
-    ctx.roundRect(x - half, y - half, half * 2, half * 2, r);
+    const r = Math.min(half, size * 0.22 * readCornerScale());
+    traceSquircleRect(ctx, x - half, y - half, half * 2, half * 2, r);
   } else if (shape === 'cross') {
     const arm = size * 0.16 + inset;
     ctx.moveTo(x - arm, y);

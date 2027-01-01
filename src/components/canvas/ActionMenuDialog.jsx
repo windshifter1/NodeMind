@@ -28,7 +28,7 @@ export default function ActionMenuDialog({
           {Icon ? <Icon size={16} className="shrink-0 text-nm-text-muted" /> : null}
           <p className="min-w-0 flex-1">{title}</p>
           <button type="button" title="Close" onClick={onClose} className="nm-dialog-close">
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
         <div className="space-y-3 p-4">

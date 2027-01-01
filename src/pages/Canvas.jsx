@@ -146,6 +146,7 @@ function CanvasReady({
   const [editingNodeId, setEditingNodeId] = useState(null);
   const [editingWorkspace, setEditingWorkspace] = useState(false);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [creatingParentId, setCreatingParentId] = useState(null);
   const [textExportOpen, setTextExportOpen] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
@@ -160,6 +161,7 @@ function CanvasReady({
   const importFileRef = useRef(null);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsLaunch, setSettingsLaunch] = useState({ section: null, managedId: '' });
   const [selectedNodeIds, setSelectedNodeIds] = useState([]);
   const [selectionArmed, setSelectionArmed] = useState(false);
   const [nodeTheme, setNodeTheme] = useState(() => readStoredTheme());
@@ -168,6 +170,10 @@ function CanvasReady({
   const [a11yContrast, setA11yContrast] = useState(() => readStoredA11yContrast());
   const [binVisible, setBinVisible] = useState(false);
   const [deletingWorkspace, setDeletingWorkspace] = useState(null);
+  const [deletingFolder, setDeletingFolder] = useState(null);
+  const [clearingContent, setClearingContent] = useState(false);
+  const [exitingTreeIds, setExitingTreeIds] = useState([]);
+  const exitTimerRef = useRef(0);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [mathsCreditOpen, setMathsCreditOpen] = useState(false);
   const [nodePicker, setNodePicker] = useState(null);
@@ -792,6 +798,20 @@ function CanvasReady({
     dispatch({ type: 'UPDATE_WORKSPACE_META', id, patch });
   };
   const deleteWorkspace = (id) => dispatch({ type: 'DELETE_WORKSPACE', id });
+  const removeTreeItem = useCallback((ids, commit) => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    window.clearTimeout(exitTimerRef.current);
+    if (reduce) {
+      commit();
+      setExitingTreeIds([]);
+      return;
+    }
+    setExitingTreeIds(ids);
+    exitTimerRef.current = window.setTimeout(() => {
+      commit();
+      setExitingTreeIds([]);
+    }, 280);
+  }, []);
   const autoOrganise = () => {
     dispatch({
       type: 'REPLACE_ACTIVE_WORKSPACE',
@@ -1045,9 +1065,7 @@ function CanvasReady({
   };
 
   const handleClear = () => {
-    if (window.confirm('Clear all nodes and connections in this canvas? The canvas itself is kept.')) {
-      dispatch({ type: 'CLEAR_CONTENT' });
-    }
+    setClearingContent(true);
   };
 
   const panRef = useRef(pan);
@@ -1247,10 +1265,32 @@ function CanvasReady({
         onToggleCollapsed={toggleSidebarCollapsed}
         onClose={() => setMobileSidebarOpen(false)}
         onSelect={selectWorkspace}
-        onCreate={() => setCreatingWorkspace(true)}
-        onCreateFolder={() => dispatch({ type: 'ADD_FOLDER', name: 'Folder' })}
+        onCreate={(parentId) => {
+          setCreatingParentId(typeof parentId === 'string' ? parentId : null);
+          setCreatingWorkspace(true);
+        }}
+        onCreateFolder={(parentId) =>
+          dispatch({
+            type: 'ADD_FOLDER',
+            name: 'Folder',
+            parentId: typeof parentId === 'string' ? parentId : null,
+          })
+        }
         onMoveItem={(id, parentId) => dispatch({ type: 'MOVE_TREE_ITEM', id, parentId })}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => {
+          setSettingsLaunch({ section: null, managedId: '' });
+          setSettingsOpen(true);
+        }}
+        onOpenCanvasSettings={(id) => {
+          setSettingsLaunch({ section: 'workspace', managedId: id });
+          setSettingsOpen(true);
+        }}
+        onDeleteFolder={(id) => {
+          const folder = (state.folders || []).find((item) => item.id === id);
+          if (folder) setDeletingFolder(folder);
+        }}
+        onDeleteWorkspace={(ws) => setDeletingWorkspace(ws)}
+        exitingIds={exitingTreeIds}
       />
       <div className="nm-shell__main">
         {!isDesktop && mobileSidebarOpen ? (
@@ -1487,8 +1527,11 @@ function CanvasReady({
         }}
         open={creatingWorkspace}
         mode="create"
-        onClose={() => setCreatingWorkspace(false)}
-        onSave={(_, patch) => createWorkspace(patch)}
+        onClose={() => {
+          setCreatingWorkspace(false);
+          setCreatingParentId(null);
+        }}
+        onSave={(_, patch) => createWorkspace({ ...patch, parentId: creatingParentId })}
       />
 
       <TextExportDialog
@@ -1665,7 +1708,10 @@ function CanvasReady({
         }}
         onCreateFolder={(name) => dispatch({ type: 'ADD_FOLDER', name })}
         onRenameFolder={(id, name) => dispatch({ type: 'UPDATE_FOLDER', id, patch: { name } })}
-        onDeleteFolder={(folder) => dispatch({ type: 'DELETE_FOLDER', id: folder.id })}
+        onDeleteFolder={(folder) => {
+          setSettingsOpen(false);
+          setDeletingFolder(folder);
+        }}
         onMoveItem={(id, parentId) => dispatch({ type: 'MOVE_TREE_ITEM', id, parentId })}
         onDeleteAllWorkspaces={deleteAllWorkspaces}
         persistStatus={persistStatus}
@@ -1673,6 +1719,8 @@ function CanvasReady({
         onImportBackup={handleImportBackup}
         deviceName={nearby.deviceName}
         onDeviceNameChange={nearby.setDeviceName}
+        initialSection={settingsLaunch.section}
+        initialManagedId={settingsLaunch.managedId}
         onOpenVault={async () => {
           try {
             const result = await openVaultFolder(active);
@@ -1703,10 +1751,46 @@ function CanvasReady({
             : ''
         }
         confirmLabel="Delete canvas"
+        hold
+        holdLabel="Hold to delete"
         onClose={() => setDeletingWorkspace(null)}
         onConfirm={() => {
-          if (deletingWorkspace?.id) deleteWorkspace(deletingWorkspace.id);
+          const id = deletingWorkspace?.id;
           setDeletingWorkspace(null);
+          if (id) removeTreeItem([id], () => deleteWorkspace(id));
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!deletingFolder}
+        title="Delete folder"
+        body={
+          deletingFolder
+            ? `Delete "${deletingFolder.name || 'Folder'}"? Canvases and folders inside move up a level. This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete folder"
+        hold
+        holdLabel="Hold to delete"
+        onClose={() => setDeletingFolder(null)}
+        onConfirm={() => {
+          const id = deletingFolder?.id;
+          setDeletingFolder(null);
+          if (id) removeTreeItem([id], () => dispatch({ type: 'DELETE_FOLDER', id }));
+        }}
+      />
+
+      <ConfirmDialog
+        open={clearingContent}
+        title="Clear canvas"
+        body="Clear all nodes and connections in this canvas? The canvas itself is kept. This cannot be undone."
+        confirmLabel="Clear canvas"
+        hold
+        holdLabel="Hold to clear"
+        onClose={() => setClearingContent(false)}
+        onConfirm={() => {
+          dispatch({ type: 'CLEAR_CONTENT' });
+          setClearingContent(false);
         }}
       />
 

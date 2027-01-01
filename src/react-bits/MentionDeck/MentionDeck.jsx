@@ -116,7 +116,7 @@ export default function MentionDeck({
       style={{
         width: compact ? 24 : 30,
         height: compact ? 24 : 30,
-        borderRadius: item.type === 'person' ? 99 : compact ? 7 : 9,
+        borderRadius: item.type === 'person' ? 99 : `calc(${compact ? 7 : 9}px * var(--nm-corner, 1))`,
         '--md-tint': item.color || accent
       }}
     >

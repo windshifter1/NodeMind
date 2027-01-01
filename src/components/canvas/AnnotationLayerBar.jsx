@@ -11,16 +11,16 @@ export default function AnnotationLayerBar({ x, y, onForward, onBack }) {
       onPointerDown={(e) => e.stopPropagation()}
     >
       <button type="button" title="Bring forward" className="nm-annot-layer-bar__btn" onClick={onForward}>
-        <ArrowUp size={16} strokeWidth={1.75} />
+        <ArrowUp size={16} strokeWidth={2} />
       </button>
       <button type="button" title="Send backward" className="nm-annot-layer-bar__btn" onClick={onBack}>
-        <ArrowDown size={16} strokeWidth={1.75} />
+        <ArrowDown size={16} strokeWidth={2} />
       </button>
       <button type="button" disabled title="Coming soon" className="nm-annot-layer-bar__btn is-soon">
-        <CircleHelp size={16} strokeWidth={1.75} />
+        <CircleHelp size={16} strokeWidth={2} />
       </button>
       <button type="button" disabled title="Coming soon" className="nm-annot-layer-bar__btn is-soon">
-        <CircleHelp size={16} strokeWidth={1.75} />
+        <CircleHelp size={16} strokeWidth={2} />
       </button>
     </div>
   );

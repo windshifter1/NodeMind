@@ -10,6 +10,7 @@ import {
   Paintbrush,
   Search,
 } from 'lucide-react';
+import { squircleRectPath } from '@/lib/squircle';
 import { emitTutorial } from '@/lib/tutorialEvents';
 import { useTutorialHighlight } from '@/hooks/useTutorialHighlight';
 import { normalizeBackgroundArt } from '@/lib/backgroundArt';
@@ -45,10 +46,10 @@ function AutoOrganiseAllIcon({ size = 15 }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      <path d={squircleRectPath(3, 3, 7, 7, 1.5)} />
+      <path d={squircleRectPath(14, 3, 7, 7, 1.5)} />
+      <path d={squircleRectPath(3, 14, 7, 7, 1.5)} />
+      <path d={squircleRectPath(14, 14, 7, 7, 1.5)} />
     </svg>
   );
 }
@@ -66,11 +67,11 @@ function AutoOrganiseSelectedIcon({ size = 15 }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="2.5" y="2.5" width="19" height="19" rx="2" />
-      <rect x="7" y="7" width="4" height="4" rx="0.75" />
-      <rect x="13" y="7" width="4" height="4" rx="0.75" />
-      <rect x="7" y="13" width="4" height="4" rx="0.75" />
-      <rect x="13" y="13" width="4" height="4" rx="0.75" />
+      <path d={squircleRectPath(2.5, 2.5, 19, 19, 2)} />
+      <path d={squircleRectPath(7, 7, 4, 4, 0.75)} />
+      <path d={squircleRectPath(13, 7, 4, 4, 0.75)} />
+      <path d={squircleRectPath(7, 13, 4, 4, 0.75)} />
+      <path d={squircleRectPath(13, 13, 4, 4, 0.75)} />
     </svg>
   );
 }
@@ -241,7 +242,7 @@ export default function Toolbar({
           className="shrink-0"
           data-onboarding="toolbar-draw"
         >
-          <Paintbrush size={16} strokeWidth={1.75} />
+          <Paintbrush size={16} strokeWidth={2} />
         </ToolbarButton>
         </Tip>
         <div className="mx-0.5 h-6 w-px shrink-0 bg-nm-divider sm:mx-1" />
@@ -280,7 +281,7 @@ export default function Toolbar({
           <>
             <Tip content="Search nodes">
             <ToolbarButton onClick={() => onOpenSearch?.()} aria-label="Search nodes" className="shrink-0">
-              <Search size={16} strokeWidth={1.75} />
+              <Search size={16} strokeWidth={2} />
             </ToolbarButton>
             </Tip>
             <div className="mx-0.5 hidden h-6 w-px shrink-0 bg-nm-divider sm:mx-1 sm:block" />

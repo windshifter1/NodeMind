@@ -1,4 +1,10 @@
 /* Bundled UI fonts — shipped in the build for offline PWA (no Google Fonts CDN). */
+/* @import must precede every other rule, or the faces never load. */
+
+@import '@fontsource-variable/google-sans-flex/wght.css';
+@import '@fontsource-variable/roboto-flex/wght.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
 
 @font-face {
   font-family: 'Nodes';
@@ -7,12 +13,3 @@
   font-display: swap;
   src: url('../assets/fonts/Nodes.ttf') format('truetype');
 }
-
-@import '@fontsource-variable/roboto-flex/wght.css';
-@import '@fontsource/syne/400.css';
-@import '@fontsource/syne/500.css';
-@import '@fontsource/syne/600.css';
-@import '@fontsource/syne/700.css';
-@import '@fontsource/syne/800.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';

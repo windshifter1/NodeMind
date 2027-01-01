@@ -2,8 +2,8 @@
 
 .nm-mobile__chrome {
   --nm-mobile-radius-pill: 999px;
-  --nm-mobile-radius-sheet: 22px;
-  --nm-mobile-radius-tile: 14px;
+  --nm-mobile-radius-sheet: calc(22px * var(--nm-corner, 1));
+  --nm-mobile-radius-tile: calc(14px * var(--nm-corner, 1));
   border: 1px solid var(--nm-border);
   background: var(--nm-elevated);
   box-shadow: var(--nm-shadow);

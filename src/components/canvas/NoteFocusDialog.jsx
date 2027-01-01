@@ -102,7 +102,7 @@ export default function NoteFocusDialog({ node, open, onClose, onSave }) {
       }}
     >
       <button type="button" onClick={onClose} className="nm-note-focus__close" title="Close" aria-label="Close">
-        <X size={16} strokeWidth={1.75} />
+        <X size={16} strokeWidth={2} />
       </button>
       <article className="nm-note-focus__page">
         {note ? (

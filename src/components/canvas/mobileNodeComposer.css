@@ -16,7 +16,7 @@
 .nm-mobile-node-composer__sheet {
   pointer-events: auto;
   width: min(100%, 28rem);
-  border-radius: 1.35rem;
+  border-radius: calc(1.35rem * var(--nm-corner, 1));
   padding: 0.55rem 0.65rem 0.7rem;
   display: flex;
   flex-direction: column;

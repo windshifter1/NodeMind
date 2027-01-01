@@ -135,6 +135,7 @@ export function nodeInk(fillHex = defaultNodeFill()) {
   return darkFill
     ? {
         text: paletteColour('dark', 'text'),
+        chrome: paletteColour('dark', 'text'),
         secondary: mixHex(paletteColour('dark', 'text'), fill, 0.18),
         muted: mixHex(paletteColour('dark', 'text'), fill, 0.28),
         faint: mixHex(paletteColour('dark', 'text'), fill, 0.36),
@@ -144,6 +145,7 @@ export function nodeInk(fillHex = defaultNodeFill()) {
       }
     : {
         text: paletteColour('light', 'text'),
+        chrome: '#3A242B',
         secondary: mixHex(paletteColour('light', 'text'), fill, 0.18),
         muted: mixHex(paletteColour('light', 'text'), fill, 0.28),
         faint: mixHex(paletteColour('light', 'text'), fill, 0.36),

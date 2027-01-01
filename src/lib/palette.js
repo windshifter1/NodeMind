@@ -20,7 +20,7 @@ export const PALETTE_PARTS = {
     { id: 'canvas', label: 'Canvas', value: '#16201B' },
     { id: 'nodes', label: 'Nodes', value: '#202E27' },
     { id: 'text', label: 'Text', value: '#E6D8BC' },
-    { id: 'accent', label: 'Accent', value: '#C86D51' },
+    { id: 'accent', label: 'Accent', value: '#7A3B4E' },
     { id: 'panels', label: 'Panels', value: '#1C2822' },
     { id: 'grid', label: 'Grid', value: '#FFFFFF' },
   ],

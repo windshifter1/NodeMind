@@ -190,7 +190,7 @@ export default function MobileNodeComposer({
           onClick={() => onOpenEdit?.(displayNode.id)}
           className="nm-mobile-node-composer__edit gap-1.5 px-3"
         >
-          <SlidersHorizontal size={15} strokeWidth={1.75} />
+          <SlidersHorizontal size={15} strokeWidth={2} />
           <span className="text-sm font-medium">Edit</span>
         </ToolbarButton>
       </div>

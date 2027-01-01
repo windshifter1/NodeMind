@@ -5,9 +5,15 @@ module.exports = {
   theme: {
   	extend: {
   		borderRadius: {
-  			lg: 'var(--radius)',
-  			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			none: '0px',
+  			sm: 'calc((var(--radius) - 4px) * var(--nm-corner, 1))',
+  			DEFAULT: 'calc(0.25rem * var(--nm-corner, 1))',
+  			md: 'calc((var(--radius) - 2px) * var(--nm-corner, 1))',
+  			lg: 'calc(var(--radius) * var(--nm-corner, 1))',
+  			xl: 'calc(0.75rem * var(--nm-corner, 1))',
+  			'2xl': 'calc(1rem * var(--nm-corner, 1))',
+  			'3xl': 'calc(1.5rem * var(--nm-corner, 1))',
+  			full: '9999px'
   		},
   		colors: {
   			nm: {
@@ -101,6 +107,7 @@ module.exports = {
   			}
   		},
   		fontFamily: {
+  			sans: ['var(--font-body)'],
   			heading: ['var(--font-heading)'],
   			body: ['var(--font-body)'],
   			display: ['var(--font-display)'],

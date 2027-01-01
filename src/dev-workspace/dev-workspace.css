@@ -76,7 +76,7 @@
   font-weight: 600;
   text-transform: uppercase;
   padding: 0.15rem 0.45rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--nm-corner, 1));
   background: #2a3550;
   color: #a8c4ff;
 }
@@ -116,7 +116,7 @@
   border: 1px solid #3d4556;
   background: #252a36;
   color: #cdd3df;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--nm-corner, 1));
   padding: 0.4rem 0.75rem;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -174,7 +174,7 @@
 .devws-colour-swatch {
   width: 1.15rem;
   height: 1.15rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--nm-corner, 1));
   border: 1px solid #3d4556;
   flex: 0 0 auto;
 }
@@ -188,7 +188,7 @@
 .devws-colour-hex {
   width: 5.6rem;
   border: 1px solid #3d4556;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--nm-corner, 1));
   background: #12141a;
   color: #e8eaef;
   font: 0.75rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
